@@ -5,6 +5,7 @@ import type { PlotNode, Project } from '@/types/project';
 import {
   BlueprintRepairLedger,
   applyBlueprintToPlotNode,
+  applyShortStoryContract,
   blueprintToChapterUpdate,
   inspectChapterBlueprintDefects,
   inspectBlueprintObjectDefects,
@@ -247,5 +248,58 @@ describe('regenerateChapterBlueprint 复检门禁', () => {
     });
     expect(result.blueprint).toBeUndefined();
     expect(result.error).toContain('没有 plot 节点');
+  });
+});
+
+describe('applyShortStoryContract 短篇合同保真（r30 实证：bp-regen 丢定格句合同/无终止符）', () => {
+  const lastNode = makeChapterNode(2, {
+    mustCover: ['三证互印坐实调包链条', '结尾必须有一句明确的收束定格句（用叙述语言宣告终局）'],
+  });
+  const regenerated = {
+    orderIndex: 3,
+    title: '再生产物',
+    summary: '再生产物概要',
+    CBN: '花园火光刚熄，陈秀兰攥着编号照片下楼',
+    CPNs: ['节点一', '节点二'],
+    CEN: '周慧茹被警方带走',
+    sceneBeats: [],
+    mustCover: ['灰烬中拾得半页信件', '本卷落地收束'],
+    forbiddenZones: [],
+    hookType: '悬念',
+    hookText: '',
+    involvedCharacters: [],
+  } as never;
+
+  it('末节：原稿的收束定格句合同项被带回、CBN/CEN 补终止符', () => {
+    const fixed = applyShortStoryContract(lastNode, regenerated, true);
+    expect(fixed.CBN.endsWith('。')).toBe(true);
+    expect(fixed.CEN.endsWith('。')).toBe(true);
+    expect(fixed.mustCover.some(item => item.includes('收束定格句'))).toBe(true);
+    // 再生稿自带条目不丢
+    expect(fixed.mustCover.some(item => item === '本卷落地收束')).toBe(true);
+  });
+
+  it('非末节：不注入定格句合同，但终止符照补', () => {
+    const fixed = applyShortStoryContract(lastNode, regenerated, false);
+    expect(fixed.mustCover.some(item => item.includes('收束定格句'))).toBe(false);
+    expect(fixed.CBN.endsWith('。')).toBe(true);
+  });
+
+  it('原稿无定格句合同时不凭空发明', () => {
+    const plain = makeChapterNode(2, { mustCover: ['查清缺口'] });
+    const fixed = applyShortStoryContract(plain, regenerated, true);
+    expect(fixed.mustCover.some(item => item.includes('收束定格句'))).toBe(false);
+  });
+
+  it('出场白名单不降级：原稿 relatedCharacters 与再生产物取并集（r34 实证：再生丢主角被白名单连拒）', () => {
+    const withCast = makeChapterNode(2, {
+      relatedCharacters: ['陈桂香', '沈曼如', '江志成'],
+    });
+    const narrow = {
+      ...regenerated,
+      involvedCharacters: ['陈桂香'],
+    } as never;
+    const fixed = applyShortStoryContract(withCast, narrow, true);
+    expect(fixed.involvedCharacters).toEqual(['陈桂香', '沈曼如', '江志成']);
   });
 });

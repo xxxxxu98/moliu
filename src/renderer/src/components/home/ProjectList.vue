@@ -3,6 +3,7 @@ import { ref, computed, h } from 'vue';
 import { useRouter } from 'vue-router';
 import { Plus, Clock, FileText, MoreHorizontal, Feather, BookOpen, Filter, ArrowUpDown, Pencil, Trash2, ExternalLink } from 'lucide-vue-next';
 import { NDropdown, NModal, NCard, NInput, NButton, NPopconfirm } from 'naive-ui';
+import { projectTypeOf } from '@/types/project';
 import { useI18n } from 'vue-i18n';
 import { useProjectStore } from '@/stores/project.store';
 import type { Project } from '@/types/project';
@@ -351,7 +352,10 @@ function truncateText(text: string, maxLength: number): string {
                 <!-- Title & Status -->
                 <div class="flex flex-col min-w-0 flex-1">
                   <h4 class="font-semibold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight line-clamp-1" :title="project.name">
-                    {{ project.name }}
+                    {{ project.name }}<span
+                      v-if="projectTypeOf(project) === 'short'"
+                      class="ml-1 px-1 py-px rounded text-[10px] font-medium bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 align-middle"
+                      >短篇</span>
                   </h4>
                   <div class="mt-1.5">
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
@@ -439,7 +443,10 @@ function truncateText(text: string, maxLength: number): string {
                 </div>
                 <div class="flex flex-col min-w-0 flex-1">
                   <h4 class="font-semibold text-gray-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1 leading-tight" :title="project.name">
-                    {{ project.name }}
+                    {{ project.name }}<span
+                      v-if="projectTypeOf(project) === 'short'"
+                      class="ml-1 px-1 py-px rounded text-[10px] font-medium bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 align-middle"
+                      >短篇</span>
                   </h4>
                   <div class="mt-1">
                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium"

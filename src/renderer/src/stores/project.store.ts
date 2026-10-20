@@ -655,6 +655,7 @@ export const useProjectStore = defineStore('project', () => {
         genre: projectData.genre || [],
         wordCount: 0,
         status: 'planning',
+        type: 'long',
         volumes: [{
           id: `vol-${Date.now()}`,
           name: '第一卷',

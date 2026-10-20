@@ -972,24 +972,53 @@ export function openContinueWriteSession(options: {
         agentResearchTransport: isRealAiEnabled()
           ? createRealAgentLoopTransport(readRealAiEnvConfig(), chapterOptions.signal)
           : null,
-        // 伏笔回收流转（与生产同源）：判官确认的 resolvedForeshadowIds 经 pipeline
-        // 提交阶段流转到 project 副本——此前 harness 在 onChapterSettled 手动消费，
-        // 生产链路却没有对应物；现在两侧都走 foreshadowClient.markResolved。
+        // 伏笔回收/埋设流转（与生产 pipeline 默认 client 同源）：session project
+        // 元素同步（下一章 hydrate 从 session project 灌 pinia，跨章不回退）+
+        // pinia updateForeshadow（saveCurrentProject 落盘到文件 store）。
+        // 旧实现只变异内存且未实现 markPlanted：埋设流转被 pipeline 的
+        // ?.markPlanted 短路跳过、回收不落盘，文件 store 的伏笔台账永远停在
+        // 建书时的 planned（短故事 2026-10-17 实证 ending-audit resolved=0 假象）。
         foreshadowClient: {
           markResolved: async (ids: string[], payoffChapter?: number) => {
-            let touched = 0;
-            for (const foreshadow of project.foreshadows ?? []) {
-              if (ids.includes(foreshadow.id) && foreshadow.status !== 'resolved') {
-                foreshadow.status = 'resolved';
-                if (payoffChapter !== undefined) foreshadow.actualPayoffChapter = payoffChapter;
-                touched += 1;
-              }
+            const targets = (project.foreshadows ?? []).filter(
+              f => ids.includes(f.id) && f.status !== 'resolved'
+            );
+            if (targets.length === 0) return;
+            const updates = {
+              status: 'resolved' as const,
+              ...(payoffChapter !== undefined ? { actualPayoffChapter: payoffChapter } : {}),
+            };
+            for (const foreshadow of targets) {
+              Object.assign(foreshadow, updates);
             }
-            if (touched > 0) {
-              console.log(
-                `[continueWriteHarness] 第${chapterNumber}章判官确认回收伏笔 ${touched} 条，已流转 buried→resolved`
-              );
+            const projectStore = useProjectStore();
+            for (const foreshadow of targets) {
+              await projectStore.updateForeshadow(foreshadow.id, updates);
             }
+            console.log(
+              `[continueWriteHarness] 第${chapterNumber}章判官确认回收伏笔 ${targets.length} 条，已流转→resolved`
+            );
+          },
+          markPlanted: async ({ ids, chapterNumber: plantedChapter }: { ids: string[]; chapterNumber: number }) => {
+            const targets = (project.foreshadows ?? []).filter(
+              f => ids.includes(f.id) && f.status === 'planned'
+            );
+            if (targets.length === 0) return;
+            const updates = {
+              status: 'buried' as const,
+              actualPlantedChapter: plantedChapter,
+              createdChapter: plantedChapter,
+            };
+            for (const foreshadow of targets) {
+              Object.assign(foreshadow, updates);
+            }
+            const projectStore = useProjectStore();
+            for (const foreshadow of targets) {
+              await projectStore.updateForeshadow(foreshadow.id, updates);
+            }
+            console.log(
+              `[continueWriteHarness] 第${plantedChapter}章正文确认埋设伏笔 ${targets.length} 条，已流转 planned→buried`
+            );
           },
         },
       };

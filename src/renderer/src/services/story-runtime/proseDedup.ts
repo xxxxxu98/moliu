@@ -121,8 +121,121 @@ function dedupEndingParagraphAgainstEarlier(
 }
 
 /**
+ * 最长公共子序列长度（段落级短串用，O(n·m) 足够）。
+ */
+function lcsLength(a: string, b: string): number {
+  if (!a || !b) return 0;
+  const dp = new Array<Uint32Array>(a.length + 1);
+  for (let i = 0; i <= a.length; i += 1) dp[i] = new Uint32Array(b.length + 1);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  return dp[0][0];
+}
+
+/**
+ * 比对键：在 sentenceKey 基础上再剥全部标点（中英文），只留字母数字与 CJK 字符。
+ * 近邻重复的变体常只换标点（「最上层，」vs「最上层。」），带标点比对会漏判。
+ */
+function plainKey(sentence: string): string {
+  return sentenceKey(sentence).replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/**
+ * ④ 段首回声剥离（2026-10-18 r27-S2-01 实证）：扩写/改稿把上一段（或其末句）的
+ * 近邻变体（增删几个字）当作新段首句重新发出——
+ * 「孩子跑出门去上学，鞋底在门厅磕出两声脆响。」后跟
+ * 「孩子跑出门，鞋底在门厅磕出两声脆响。她回身收拾房间……」。
+ * 判据（确定性收窄，避免误伤排比/复沓）：后段首句键与前段（整段或末句）键的
+ * LCS 相似度 ≥ 0.8，且两键末 6 字完全相同。命中则剥掉后段首句保留其余；
+ * 剥后剩余不足 10 个实义字符则整段丢弃。
+ */
+function stripLeadingEchoParagraphs(paragraphs: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    const current = paragraphs[i];
+    const previous = out[out.length - 1];
+    if (!previous) {
+      out.push(current);
+      continue;
+    }
+    const sentences = splitSentences(current);
+    const first = sentences[0] ?? '';
+    const firstKey = plainKey(first);
+    if (firstKey.length >= 8) {
+      const prevSentences = splitSentences(previous);
+      const ref = plainKey(prevSentences[prevSentences.length - 1] ?? previous) || plainKey(previous);
+      const sim = ref ? lcsLength(firstKey, ref) / Math.max(firstKey.length, ref.length) : 0;
+      const tail = (k: string) => k.slice(-6);
+      if (sim >= 0.8 && ref.length >= 8 && tail(firstKey) === tail(ref)) {
+        if (sentences.length === 1) {
+          // 整段就是一句回声 → 丢弃
+          continue;
+        }
+        const remainder = sentences.slice(1).join('');
+        const remainderMeaningful = plainKey(remainder).length;
+        if (remainderMeaningful >= 10) {
+          out.push(remainder);
+          continue;
+        }
+        // 剥完只剩空壳 → 整段是回声，丢弃
+        continue;
+      }
+    }
+    out.push(current);
+  }
+  return out;
+}
+
+/** 短窗复述判定的窗口：向前看几段 */
+const REPRISE_WINDOW = 3;
+/** 复述段句数上限 */
+const REPRISE_MAX_SENTENCES = 3;
+
+/**
+ * ⑤ 短窗复述删除（2026-10-18 r27-S2-01 实证）：扩写/改稿把前文段落的压缩变体
+ * 整段重发——「红领巾要折三折，压在书包最上层。这是她给自己立下的规矩：……」
+ * 两句都被 3 段之内的原段完整包含。判据：短段（≤3 句）的每一句（键 ≥ 6 字）
+ * 都被窗口内某段的键包含（子串）→ 整段删除。首段呼应保护：候选等于首段时保留。
+ */
+function dropShortWindowReprise(paragraphs: string[]): string[] {
+  if (paragraphs.length <= 2) return paragraphs;
+  const keys = paragraphs.map(p => plainKey(p));
+  const out: string[] = [];
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    const current = paragraphs[i];
+    if (i === 0 || keys[i].length < 12) {
+      out.push(current);
+      continue;
+    }
+    const sentences = splitSentences(current);
+    if (sentences.length === 0 || sentences.length > REPRISE_MAX_SENTENCES) {
+      out.push(current);
+      continue;
+    }
+    const sentenceKeys = sentences.map(plainKey).filter(k => k.length >= 6);
+    if (sentenceKeys.length === 0) {
+      out.push(current);
+      continue;
+    }
+    const allContained = sentenceKeys.every(k => {
+      for (let j = Math.max(0, i - REPRISE_WINDOW); j < i; j += 1) {
+        if (keys[j].includes(k)) return true;
+      }
+      return false;
+    });
+    if (allContained) continue; // 复述段：整段删除
+    out.push(current);
+  }
+  return out;
+}
+
+/**
  * 正文去重主入口。输入是已拼接的整篇正文（段落以空行分隔）。
- * 顺序：归一化分段 → 相邻段去重 → 段内连续句折叠 → 章末段对前文去重。
+ * 顺序：归一化分段 → 相邻段去重 → 段内连续句折叠 → 章末段对前文去重
+ * → 段首回声剥离 → 短窗复述删除。
  */
 export function dedupProse(prose: string): string {
   if (!prose || !prose.trim()) return '';
@@ -153,7 +266,10 @@ export function dedupProse(prose: string): string {
   const collapsed = dedupedAdjacent.map(collapseConsecutiveDuplicateSentences);
 
   // ③ 章末段对前文去重
-  const finalParagraphs = dedupEndingParagraphAgainstEarlier(collapsed);
+  const dedupedEnding = dedupEndingParagraphAgainstEarlier(collapsed);
+
+  // ④ 段首回声剥离 + ⑤ 短窗复述删除（r27-S2-01 近邻重复两形态）
+  const finalParagraphs = dropShortWindowReprise(stripLeadingEchoParagraphs(dedupedEnding));
 
   return finalParagraphs.join('\n\n');
 }

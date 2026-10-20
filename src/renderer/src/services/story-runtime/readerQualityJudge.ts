@@ -383,6 +383,25 @@ const COMMON_REVIEW_RULES = [
   '只输出 JSON，不要 Markdown，不要解释。',
 ].join('\n');
 
+/**
+ * 评审输出畸形（空响应/维度 NaN/schema 拒绝）的一次性重试：r28 实证生成轮大纲
+ * 评委死于空响应与 NaN（单样本畸形是瞬时形态，trace 重放即恢复）。网络类瞬态
+ * 由传输层重试，这里只兜「模型输出本身畸形」；AbortError 不重试原样上抛。
+ */
+async function retryOnceOnMalformedOutput<T>(attempt: () => Promise<T>): Promise<T> {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (
+      (error instanceof DOMException && error.name === 'AbortError') ||
+      (error instanceof Error && error.name === 'AbortError')
+    ) {
+      throw error;
+    }
+    return await attempt();
+  }
+}
+
 export class ReaderQualityJudge {
   constructor(private readonly ai: StructuredAI) {}
 
@@ -390,7 +409,7 @@ export class ReaderQualityJudge {
     context: ReaderEvaluationContext;
     outline: unknown;
   }): Promise<ReaderOutlineEvaluation> {
-    const raw = await this.ai.generate({
+    const raw = await retryOnceOnMalformedOutput(() => this.ai.generate({
       purpose: 'reader-outline-judge',
       schemaName: 'ReaderOutlineEvaluationV1',
       system: [
@@ -403,7 +422,7 @@ export class ReaderQualityJudge {
         outline: clipText(JSON.stringify(input.outline), 60_000),
       }),
       parse: value => outlineResultSchema.parse(unwrapTopLevelArray(value)),
-    });
+    }));
     const parsed = outlineResultSchema.parse(unwrapTopLevelArray(raw));
     return {
       version: READER_EVALUATION_VERSION,
@@ -423,7 +442,7 @@ export class ReaderQualityJudge {
     previousTail?: string;
     prose: string;
   }): Promise<ReaderChapterEvaluation> {
-    const raw = await this.ai.generate({
+    const raw = await retryOnceOnMalformedOutput(() => this.ai.generate({
       purpose: 'reader-chapter-judge',
       schemaName: 'ReaderChapterEvaluationV1',
       system: [
@@ -439,7 +458,7 @@ export class ReaderQualityJudge {
         prose: clipText(input.prose, 24_000),
       }),
       parse: value => chapterResultSchema.parse(unwrapTopLevelArray(value)),
-    });
+    }));
     const parsed = chapterResultSchema.parse(unwrapTopLevelArray(raw));
     return {
       version: READER_EVALUATION_VERSION,

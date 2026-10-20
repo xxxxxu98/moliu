@@ -4,7 +4,7 @@
  * 玩法/种子/洞察/收藏状态来自 topicDiscovery.store；方向卡会话来自 directionSession.store。
  * 替代原 TopicDiscoveryPanel.vue 巨型组件。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useMessage } from 'naive-ui';
@@ -30,8 +30,12 @@ import { PLAY_MODES } from '@/services/inspiration/play-modes';
 import { useTopicOpeningPipeline } from '@/composables/useTopicOpeningPipeline';
 import { formatRadarDisclaimer } from '@/services/inspiration/rank-scan-result';
 import { DEFAULT_WORD_COUNT_RANGE } from '@/services/ai/unified.service';
+import {
+  SHORT_STORY_DEFAULT_WORD_RANGE,
+  SHORT_STORY_WORD_COUNT_OPTIONS,
+} from '@/services/outline/utils/short-story-scale';
 import { mapExecutableOutlineToGeneratedOutline } from '@/services/outline/adapters/executable-outline-adapter';
-import { buildDirectionScaleHint } from '@/services/outline/utils/direction-scale-hint';
+import { buildDirectionScaleHint, buildShortStoryDirectionHint } from '@/services/outline/utils/direction-scale-hint';
 import { genreTags } from '@/data/inspirations';
 import { BRAIN_GENRES } from '@/services/inspiration/fallback/genre-pool';
 import { OPENING_HOOKS, UNEXPECTED_TWISTS } from '@/services/inspiration/fallback/hook-twist-pool';
@@ -92,10 +96,23 @@ const {
 } = storeToRefs(discovery);
 
 const selectedWordCountRange = ref(DEFAULT_WORD_COUNT_RANGE);
-const opening = useTopicOpeningPipeline(selectedWordCountRange);
+const opening = useTopicOpeningPipeline(selectedWordCountRange, lockedLength);
 const { isGenerating, isProcessing, generationProgress } = opening;
 const freePrompt = ref('');
 const showFavorites = ref(false);
+
+// 篇幅筛选联动字数区间：切到"短篇完结"时字数选项同步切短篇缺省区间，
+// 切回长篇/解除锁定时恢复长篇默认。字数区间决定节数合同（5000-2万字 → 3 节），
+// 不联动会让短篇选题配 300万-500万字 的区间。
+watch(lockedLength, length => {
+  selectedWordCountRange.value =
+    length === 'short' ? SHORT_STORY_DEFAULT_WORD_RANGE : DEFAULT_WORD_COUNT_RANGE;
+});
+
+// 短篇完结模式下字数下拉只显示短篇档位（label 标节数）；长篇走全量档位
+const activeWordCountOptions = computed(() =>
+  lockedLength.value === 'short' ? SHORT_STORY_WORD_COUNT_OPTIONS : undefined,
+);
 
 const selectedMixTags = ref<string[]>([]);
 const selectedMixElements = ref<string[]>([]);
@@ -204,7 +221,12 @@ const directionCards = computed(() =>
         'from-amber-500 to-orange-600',
       ][index] ?? 'from-slate-500 to-slate-600',
     direction,
-    scaleHint: buildDirectionScaleHint(selectedWordCountRange.value, direction),
+    // 短篇卡给同构的短篇口径提示（节数合同），不能用空串——DirectionPicker 模板
+    // 按 DirectionScaleHint 对象消费（scaleHint?.improvementSuggestions.length）
+    scaleHint:
+      lockedLength.value === 'short'
+        ? buildShortStoryDirectionHint(selectedWordCountRange.value, direction)
+        : buildDirectionScaleHint(selectedWordCountRange.value, direction),
   })),
 );
 
@@ -213,6 +235,7 @@ const previewGeneratedOutline = computed<GeneratedOutline | null>(() => {
   if (!session.expandedOutline) return null;
   return mapExecutableOutlineToGeneratedOutline(session.expandedOutline, {
     targetWordCountRange: selectedWordCountRange.value,
+    storyType: lockedLength.value === 'short' ? 'short' : 'long',
   });
 });
 
@@ -572,6 +595,7 @@ async function rollDice(): Promise<void> {
       :has-active-filters="hasActiveFilters"
       :disabled="isProcessing"
       :word-count-range="selectedWordCountRange"
+      :word-count-options="activeWordCountOptions"
       @audience="discovery.setLockedAudience"
       @platform="discovery.setLockedPlatform"
       @length="discovery.setLockedLength"

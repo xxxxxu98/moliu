@@ -7,17 +7,20 @@ import {
   UnifiedOutlineGenerator,
   type GenerateOptions,
 } from '@/services/outline/generators/unified-generator';
+import { ShortStoryOutlineGenerator } from '@/services/outline/generators/short-story-generator';
 import type { OutlineDirection } from '@/services/outline/types/direction';
 import type { ExecutableOutline } from '@/services/outline/types/executable-outline';
 import { DEFAULT_WORD_COUNT_RANGE } from '@/services/ai/unified.service';
 
-/** 生成选项（字数/温度/取消信号） */
+/** 生成选项（字数/温度/取消信号/作品形态） */
 export interface UseOutlineGeneratorOptions {
   wordCountRange?: string;
   temperature?: number;
   topP?: number;
   maxRetries?: number;
   enhancementBrief?: string;
+  /** 作品形态：'short' 路由到 ShortStoryOutlineGenerator（短故事一期），缺省长篇主链 */
+  storyType?: 'long' | 'short';
 }
 
 /** useOutlineGenerator 对外端口 */
@@ -52,6 +55,7 @@ export function useOutlineGenerator(): UseOutlineGeneratorReturn {
   const wasCancelled = ref(false);
 
   let generator: UnifiedOutlineGenerator | null = null;
+  let shortGenerator: ShortStoryOutlineGenerator | null = null;
   let generationId = 0;
   let currentAbort: AbortController | null = null;
 
@@ -82,6 +86,18 @@ export function useOutlineGenerator(): UseOutlineGeneratorReturn {
     return generator;
   }
 
+  /** 短篇生成器：AI 请求层复用长篇生成器的流式/超时/trace 公开入口（同一注入模式） */
+  function getShortGenerator(): ShortStoryOutlineGenerator {
+    if (!shortGenerator) {
+      const longForm = getGenerator();
+      shortGenerator = new ShortStoryOutlineGenerator({
+        callStructuredText: (system, user, options) =>
+          longForm.callStructuredTextForShortStory(system, user, options),
+      });
+    }
+    return shortGenerator;
+  }
+
   function buildGenerateOptions(
     options?: UseOutlineGeneratorOptions,
     signal?: AbortSignal,
@@ -110,15 +126,19 @@ export function useOutlineGenerator(): UseOutlineGeneratorReturn {
     rawMarkdown.value = '';
 
     try {
-      const result = await getGenerator().generateDirections(
-        prompt,
-        buildGenerateOptions(options, signal),
-        msg => {
-          if (currentId === generationId) {
-            progress.value = msg;
-          }
-        },
-      );
+      const base = getGenerator();
+      const onProgressForwarder = (msg: string) => {
+        if (currentId === generationId) {
+          progress.value = msg;
+        }
+      };
+      const result = await (options?.storyType === 'short'
+        ? getShortGenerator().generateDirections(
+            prompt,
+            buildGenerateOptions(options, signal),
+            onProgressForwarder,
+          )
+        : base.generateDirections(prompt, buildGenerateOptions(options, signal), onProgressForwarder));
 
       if (currentId !== generationId) {
         return [];
@@ -165,21 +185,33 @@ export function useOutlineGenerator(): UseOutlineGeneratorReturn {
 
     try {
       const generateOptions = buildGenerateOptions(options, signal);
-      const result = await getGenerator().expandDirection(
-        prompt,
-        direction,
-        {
-          ...generateOptions,
-          enhancementBrief: options?.enhancementBrief,
-          // 读者判官闭环（2026-10-12 ⑥）：大纲分四连破线的解法。MOLIU_OUTLINE_READER_JUDGE=0 可关
-          readerOutlineJudge: getGenerator().resolveDefaultReaderOutlineJudge(generateOptions),
-        },
-        msg => {
-          if (currentId === generationId) {
-            progress.value = msg;
-          }
-        },
-      );
+      const longForm = getGenerator();
+      const result = await (options?.storyType === 'short'
+        ? getShortGenerator().expandDirection(
+            prompt,
+            direction,
+            { ...generateOptions, enhancementBrief: options?.enhancementBrief },
+            msg => {
+              if (currentId === generationId) {
+                progress.value = msg;
+              }
+            },
+          )
+        : longForm.expandDirection(
+            prompt,
+            direction,
+            {
+              ...generateOptions,
+              enhancementBrief: options?.enhancementBrief,
+              // 读者判官闭环（2026-10-12 ⑥）：大纲分四连破线的解法。MOLIU_OUTLINE_READER_JUDGE=0 可关
+              readerOutlineJudge: longForm.resolveDefaultReaderOutlineJudge(generateOptions),
+            },
+            msg => {
+              if (currentId === generationId) {
+                progress.value = msg;
+              }
+            },
+          ));
 
       if (currentId !== generationId) {
         return null;

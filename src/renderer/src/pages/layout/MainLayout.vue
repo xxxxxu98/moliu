@@ -35,9 +35,12 @@ import {
   Swords,
   Zap,
   Layers,
+  Copy,
+  Download,
 } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import { useProjectStore } from "@/stores/project.store";
+import { projectTypeOf } from "@/types/project";
 import AppHeader from "@/components/layout/AppHeader.vue";
 import EditorCore from "@/components/editor/EditorCore.vue";
 import AIPanel from "@/components/editor/AIPanel.vue";
@@ -106,6 +109,10 @@ const isGeneratingTitle = ref(false);
 const titleRecommendChapterId = ref<string | null>(null);
 
 const currentProject = computed(() => projectStore.currentProject);
+// 短篇（短故事一期）：侧栏面板、卷操作按形态分叉，存量项目缺省按长篇处理
+const isShortStory = computed(
+  () => projectTypeOf(projectStore.currentProject) === "short",
+);
 
 const chaptersByVolume = computed(() => {
   const grouped: Record<string, typeof projectStore.chapters> = {};
@@ -124,25 +131,43 @@ const volumeOptions = computed(() => {
   }));
 });
 
-const primaryTabs = computed(
-  () =>
-    [
-      { key: "chapters", icon: FileText, label: t("editor.title") },
-      { key: "plotOutline", icon: Map, label: "大纲" },
-      { key: "characters", icon: Users, label: t("editor.characters") },
-      { key: "world", icon: Globe, label: t("editor.world") },
-      { key: "foreshadows", icon: Lightbulb, label: t("editor.foreshadows") },
-    ] as const,
+const primaryTabs = computed(() => {
+  const all = [
+    { key: "chapters", icon: FileText, label: t("editor.title") },
+    { key: "plotOutline", icon: Map, label: "大纲" },
+    { key: "characters", icon: Users, label: t("editor.characters") },
+    { key: "world", icon: Globe, label: t("editor.world") },
+    { key: "foreshadows", icon: Lightbulb, label: t("editor.foreshadows") },
+  ] as const;
+  // 短篇只留节列表/大纲/角色：世界观分层与跨节伏笔台账是长篇机制（伏笔面板
+  // 的 setup/payoff 章号语义短篇不消费；反转伏笔已在节合同 mustCover 里）
+  return isShortStory.value
+    ? all.filter(tab => tab.key !== "world" && tab.key !== "foreshadows")
+    : all;
+});
+
+// 情绪/矛盾/爽点/八线是长篇爽文引擎面板，短篇整体隐藏
+const secondaryTabs = computed(() =>
+  isShortStory.value
+    ? []
+    : ([
+        { key: "emotionGoals", icon: Heart, label: "情绪" },
+        { key: "conflictDesign", icon: Swords, label: "矛盾" },
+        { key: "coolPoints", icon: Zap, label: "爽点" },
+        { key: "storyLines", icon: Layers, label: "故事线" },
+      ] as const),
 );
 
-const secondaryTabs = computed(
-  () =>
-    [
-      { key: "emotionGoals", icon: Heart, label: "情绪" },
-      { key: "conflictDesign", icon: Swords, label: "矛盾" },
-      { key: "coolPoints", icon: Zap, label: "爽点" },
-      { key: "storyLines", icon: Layers, label: "故事线" },
-    ] as const,
+// 面板被形态过滤掉时收回到节列表（长篇→短篇切换或旧面板残留）
+watch(
+  () => isShortStory.value,
+  short => {
+    if (!short) return;
+    const available = new Set(primaryTabs.value.map(tab => tab.key));
+    if (!available.has(activeSidePanel.value)) {
+      activeSidePanel.value = "chapters";
+    }
+  },
 );
 
 // Load project data when projectId changes
@@ -180,6 +205,45 @@ function toggleVolume(volumeId: string) {
   } else {
     expandedVolumes.value.add(volumeId);
   }
+}
+
+// ====== 短篇「复制全文 / 下载 .md」（短故事一期） ======
+// 短篇的交付物是一篇完整正文：节列表按序拼标题+正文，交互沿用 AIPanel 的
+// clipboard/Blob 两种既有模式。长篇正文量大，不走这两个入口（v-if 隐藏）。
+
+function buildFullStoryText(): string {
+  return projectStore.sortedChapters
+    .map(chapter => `# ${chapter.title}\n\n${chapter.content ?? ""}`.trim())
+    .join("\n\n");
+}
+
+async function copyFullStory(): Promise<void> {
+  const text = buildFullStoryText();
+  if (!text.trim()) {
+    message.warning("还没有可复制的正文");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    message.success(`已复制全文（${projectStore.sortedChapters.length} 节）`);
+  } catch {
+    message.error("复制失败，请改用下载 .md");
+  }
+}
+
+function downloadFullStory(): void {
+  const text = buildFullStoryText();
+  if (!text.trim()) {
+    message.warning("还没有可下载的正文");
+    return;
+  }
+  const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${projectStore.currentProject?.name || "短篇"}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function selectChapter(chapterId: string) {
@@ -731,12 +795,31 @@ async function handleApplyRecommendedTitle() {
             </div>
 
             <button
+              v-if="!isShortStory"
               class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400 hover:border-indigo-300 dark:hover:border-indigo-600 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               @click="openCreateVolumeDialog"
             >
               <Plus class="w-4 h-4" />
               新建卷
             </button>
+
+            <!-- 短篇：复制全文 / 下载 .md（交付整篇正文，无卷概念） -->
+            <div v-if="isShortStory" class="grid grid-cols-2 gap-2">
+              <button
+                class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400 hover:border-indigo-300 dark:hover:border-indigo-600 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                @click="copyFullStory"
+              >
+                <Copy class="w-4 h-4" />
+                复制全文
+              </button>
+              <button
+                class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400 hover:border-indigo-300 dark:hover:border-indigo-600 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                @click="downloadFullStory"
+              >
+                <Download class="w-4 h-4" />
+                下载 .md
+              </button>
+            </div>
           </div>
 
           <!-- Characters -->

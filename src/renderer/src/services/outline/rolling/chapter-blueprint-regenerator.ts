@@ -108,6 +108,43 @@ export interface RegenerateChapterBlueprintResult {
  * （buildRollContextBase 取真实收束状态/活跃伏笔/卷锚点），差异只在章号收窄到一章，
  * 并把确定性体检出的缺陷作为靶向修复指令注入。
  */
+/**
+ * 短篇蓝图再生的合同保真（2026-10-18 r30 实证）：bp-regen 走长篇滚动续纲 prompt，
+ * 再生稿会丢短篇末节「收束定格句」mustCover（被长篇词表「本卷落地收束」顶掉，
+ * 成书末章收束信号 0）、蓝图句无终止符（precheck 钩子链整章报残句）。
+ * CBN/CEN 终止符归一化 + 末节把原稿的定格句合同项原样带回，再生前后合同不降级。
+ */
+export function applyShortStoryContract(
+  original: PlotNode,
+  blueprint: ChapterBlueprint,
+  isLastSection: boolean,
+): ChapterBlueprint {
+  const withEnding = (value: string): string => {
+    const text = (value ?? '').trim();
+    return !text || /[。！？…!?」』”]$/u.test(text) ? text : `${text}。`;
+  };
+  const mustCover = [...blueprint.mustCover];
+  if (isLastSection) {
+    const closureContract = (original.mustCover ?? []).find(item => item.includes('收束定格句'));
+    if (closureContract && !mustCover.some(item => item.includes('收束定格句'))) {
+      mustCover.push(closureContract);
+    }
+  }
+  // 出场白名单不降级（r34 实证：再生稿丢了注册主角的 involvedCharacters，
+  // 该角色在终章的正当出场被白名单规则连拒三次拖死整批）：与原稿节点角色表取并集
+  const originalCast = Array.isArray(original.relatedCharacters)
+    ? original.relatedCharacters
+    : [];
+  const cast = [...new Set([...(blueprint.involvedCharacters ?? []), ...originalCast])];
+  return {
+    ...blueprint,
+    CBN: withEnding(blueprint.CBN),
+    CEN: withEnding(blueprint.CEN),
+    mustCover,
+    ...(cast.length > 0 ? { involvedCharacters: cast } : {}),
+  };
+}
+
 export async function regenerateChapterBlueprint(
   params: RegenerateChapterBlueprintParams
 ): Promise<RegenerateChapterBlueprintResult> {
@@ -140,10 +177,14 @@ export async function regenerateChapterBlueprint(
 
   try {
     const generated = await callStructuredText(prompt.system, prompt.user, 0.25);
-    const blueprint = parseBlueprintBlocks(generated, [chapterNumber]).get(chapterNumber);
-    if (!blueprint) {
+    const parsedBlueprint = parseBlueprintBlocks(generated, [chapterNumber]).get(chapterNumber);
+    if (!parsedBlueprint) {
       return { defects, error: `第 ${chapterNumber} 章蓝图再生响应无法解析出本章内容` };
     }
+    const blueprint =
+      project.type === 'short'
+        ? applyShortStoryContract(targetNode, parsedBlueprint, chapterNumber >= nodes.length)
+        : parsedBlueprint;
     // 复检门禁：再生产物缺陷数不得超过原稿，且不得出现原稿没有的新类别
     // （尤其 empty-fields——原稿至少 mustCover 非空，残缺稿换进去等于烧掉
     // 唯一再生预算还恶化合同）。不达标则放弃采用（保留原稿），失败只走文本重试。

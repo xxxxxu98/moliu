@@ -59,6 +59,45 @@ interface StoredChapterEval {
   lowDimension?: { key: string; score: number };
 }
 
+/**
+ * 把 store 的大纲渲染成可读文本（与书审 assemble 的 outlines.txt 同口径）。
+ * 喂评委的必须是大纲文档而非 PlotNode 结构转储。
+ */
+export function renderStoreOutlineText(project: Project): string {
+  const lines: string[] = [];
+  const meta = project as unknown as {
+    positioning?: string;
+    genre?: string;
+    targetReader?: string;
+    plotOutline?: Array<{
+      type?: string;
+      title?: string;
+      orderIndex?: number;
+      description?: string;
+      CBN?: string;
+      CPNs?: string[];
+      CEN?: string;
+      mustCover?: string[];
+    }>;
+  };
+  if (meta.positioning) lines.push(`【定位】${meta.positioning}`);
+  if (meta.genre) lines.push(`【题材】${meta.genre}`);
+  if (meta.targetReader) lines.push(`【目标读者】${meta.targetReader}`);
+  const nodes = [...(meta.plotOutline ?? [])].sort(
+    (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0),
+  );
+  for (const node of nodes) {
+    if (node.type !== 'chapter') continue;
+    lines.push(`=== ${node.title ?? ''} ===`);
+    if (node.description) lines.push(`【梗概】${node.description}`);
+    if (node.CBN) lines.push(`【CBN】${node.CBN}`);
+    for (const cpn of node.CPNs ?? []) lines.push(`【CPN】${cpn}`);
+    if (node.CEN) lines.push(`【CEN】${node.CEN}`);
+    for (const must of node.mustCover ?? []) lines.push(`【必须覆盖】${must}`);
+  }
+  return lines.join('\n');
+}
+
 async function runReaderReeval(options: ReeValOptions): Promise<StoredChapterEval[]> {
   const project = loadProjectFromStore(options.storePath);
   const chapters = [...project.chapters].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
@@ -136,7 +175,10 @@ async function runReaderReeval(options: ReeValOptions): Promise<StoredChapterEva
   if (options.withOutline) {
     const outlineEvaluation = await judge.evaluateOutline({
       context,
-      outline: (project.plotOutline ?? chapters.map(c => c.outline)).slice(0, 120),
+      // 口径纪律（r28 实证）：大纲分只认「渲染后大纲文档」喂评——此前直接
+      // JSON.stringify(plotOutline 对象数组) 喂出 54.3 伪影，评委看到的是结构
+      // 转储不是大纲。这里按 assemble 口径渲染可读文本（定位 + 逐节合同字段）。
+      outline: renderStoreOutlineText(project),
     });
     appendFileSync(options.outPath, `${JSON.stringify({ outline: true, score: outlineEvaluation.score, wouldStartReading: outlineEvaluation.wouldStartReading, caliber: READER_EVALUATION_VERSION })}\n`, 'utf8');
     console.info(`[reader-reeval] 大纲 score=${outlineEvaluation.score} wouldStart=${outlineEvaluation.wouldStartReading}`);

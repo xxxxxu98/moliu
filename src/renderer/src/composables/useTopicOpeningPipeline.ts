@@ -11,13 +11,23 @@ import { useProjectCreator } from '@/composables/useProjectCreator';
 import { mapExecutableOutlineToGeneratedOutline } from '@/services/outline/adapters/executable-outline-adapter';
 import { buildTopicDiscoveryProjectSeed } from '@/services/inspiration/topic-discovery.service';
 import type { OutlineDirection } from '@/services/outline/types/direction';
-import type { TopicDiscoveryTab } from '@/types/topic-discovery';
+import type { TopicDiscoveryTab, TopicLength } from '@/types/topic-discovery';
 
-/** 绑定开题中心当前字数区间，返回生成、展开、建书和取消。 */
-export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
+/**
+ * 绑定开题中心当前字数区间，返回生成、展开、建书和取消。
+ * storyLength（长篇连载/短篇完结筛选）参与路由：'short' 时方向与展开都走短篇生成器，
+ * 建书落 Project.type='short'。null/缺省视为长篇主链。
+ */
+export function useTopicOpeningPipeline(
+  wordCountRange: Ref<string>,
+  storyLength?: Ref<TopicLength | null>,
+) {
   const { t } = useI18n();
   const message = useMessage();
   const sessionStore = useDirectionSessionStore();
+  const storyType = computed<'long' | 'short'>(() =>
+    storyLength?.value === 'short' ? 'short' : 'long',
+  );
   const {
     isGenerating,
     error: generationError,
@@ -69,6 +79,7 @@ export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
 
     const directions = await generateDirections(prompt, {
       wordCountRange: wordCountRange.value,
+      storyType: storyType.value,
     });
 
     if (wasCancelled.value) return;
@@ -102,6 +113,7 @@ export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
     const outline = await expandDirection(session.prompt, session.selectedDirection, {
       wordCountRange: wordCountRange.value,
       enhancementBrief: options?.enhancementBrief,
+      storyType: storyType.value,
     });
 
     sessionStore.setEnhanceTarget(tab, null);
@@ -125,6 +137,7 @@ export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
       tab,
       mapExecutableOutlineToGeneratedOutline(outline, {
         targetWordCountRange: wordCountRange.value,
+        storyType: storyType.value,
       }),
     );
   }
@@ -136,6 +149,7 @@ export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
       (session.expandedOutline
         ? mapExecutableOutlineToGeneratedOutline(session.expandedOutline, {
             targetWordCountRange: wordCountRange.value,
+            storyType: storyType.value,
           })
         : null);
     if (!outlineToCreate) return;
@@ -148,7 +162,10 @@ export function useTopicOpeningPipeline(wordCountRange: Ref<string>) {
         )
       : undefined;
 
-    const projectId = await doCreateProject(outlineToCreate, { topicDiscoverySeed });
+    const projectId = await doCreateProject(outlineToCreate, {
+      topicDiscoverySeed,
+      projectType: storyType.value,
+    });
     if (!projectId && projectCreateError.value) {
       message.error(projectCreateError.value.slice(0, 200));
     }

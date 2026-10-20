@@ -761,6 +761,19 @@ export function buildTypesettingIssues(prose: string): ParagraphDensityIssue[] {
     const bareDialogueParagraphs = paragraphs.filter(paragraph =>
       BARE_DIALOGUE_PATTERN.test(paragraph)
     );
+    // 跨段形态（2026-10-18 r27 ch3 实证）：提示语＋冒号在段尾、台词在下一段且
+    // 无引号——单段正则测不到被切开的台词，同样计入裸台词证据
+    const anyQuote = /[\u201C\u201D\u2018\u2019「」『』]/u;
+    for (let i = 0; i < paragraphs.length - 1; i += 1) {
+      const next = paragraphs[i + 1];
+      if (
+        /(说|道|问|答|喊|叫|喝|吼|应|劝|骂|催|叹|笑|开口|出声|低声|冷声|沉声|声音|嗓音|语气|意味)\s*[：:]\s*$/u.test(paragraphs[i]) &&
+        next.length >= 6 &&
+        !anyQuote.test(next)
+      ) {
+        bareDialogueParagraphs.push(paragraphs[i]);
+      }
+    }
     if (bareDialogueParagraphs.length >= 2) {
       issues.push({
         severity: 'high',

@@ -511,3 +511,70 @@ describe('assembleChapterForbiddenZones（命运禁入接线）', () => {
     expect(zones).toEqual(['不得提前揭示']);
   });
 });
+
+// 短故事 2026-10-17 实证回归：伏笔 hint 为完整叙述句时，与指令式蓝图的 2-gram
+// 重合恒 <5，埋设流转永不触发 → 判官回收候选只认已埋设伏笔 → 台账死锁在
+// planned（内容层已实际回收而状态机不动，ending-audit resolved=0）。
+// 修复口径：提交点的共现文本 = 蓝图 + 本章正文（与记忆提取同口径）。
+describe('detectPlannedForeshadowings（叙述句 hint 与正文共现）', () => {
+  const detector = new ChapterWritingPipeline() as unknown as {
+    detectPlannedForeshadowings(input: {
+      foreshadows: Array<{ id: string; hint: string; status: string; setupChapter?: number; createdChapter?: number }>;
+      chapterNumber: number;
+      chapterOutline: string;
+      characterNames: string[];
+    }): string[];
+  };
+  const characterNames = ['周桂兰', '吴彩凤', '林老夫人', '周建国'];
+  // 短故事《胎记不说谎》真实伏笔（hint 为叙述句）
+  const narratedHint = '吴彩凤第一次见到周桂兰时，盯着她的脸看了三秒，然后下意识摸了摸自己的左耳后';
+  // 短篇蓝图为紧凑指令句，与 hint 的词面重合天然低
+  const compactBlueprint =
+    'CBN: 凌晨喂奶发现耳后胎记\nmustCover: 胎记特征与旧照片一致；吴彩凤当面警告少打听旧事';
+  // 正文叙述体实际写到了伏笔细节
+  const narrativeProse =
+    '吴彩凤第一次见到周桂兰，是在满月宴后的第三天。她盯着周桂兰的脸看了足足三秒，' +
+    '然后下意识摸了摸自己的左耳后，像是被什么烫了一下。';
+
+  it('仅蓝图共现不足时不转 buried（钉住旧死锁场景：叙述句 hint 对指令式蓝图）', () => {
+    expect(
+      detector.detectPlannedForeshadowings({
+        foreshadows: [{ id: 'fs-1', hint: narratedHint, status: 'planned', setupChapter: 1 }],
+        chapterNumber: 1,
+        chapterOutline: compactBlueprint,
+        characterNames,
+      })
+    ).toEqual([]);
+  });
+
+  it('蓝图拼正文后叙述句 hint 共现达标 → 转 buried（与提交点同口径）', () => {
+    expect(
+      detector.detectPlannedForeshadowings({
+        foreshadows: [{ id: 'fs-1', hint: narratedHint, status: 'planned', setupChapter: 1 }],
+        chapterNumber: 1,
+        chapterOutline: `${compactBlueprint}\n${narrativeProse}`,
+        characterNames,
+      })
+    ).toEqual(['fs-1']);
+  });
+
+  it('埋设点未到或非 planned 状态不参与', () => {
+    const outlineWithProse = `${compactBlueprint}\n${narrativeProse}`;
+    expect(
+      detector.detectPlannedForeshadowings({
+        foreshadows: [{ id: 'fs-1', hint: narratedHint, status: 'planned', setupChapter: 3 }],
+        chapterNumber: 1,
+        chapterOutline: outlineWithProse,
+        characterNames,
+      })
+    ).toEqual([]);
+    expect(
+      detector.detectPlannedForeshadowings({
+        foreshadows: [{ id: 'fs-1', hint: narratedHint, status: 'buried', setupChapter: 1 }],
+        chapterNumber: 1,
+        chapterOutline: outlineWithProse,
+        characterNames,
+      })
+    ).toEqual([]);
+  });
+});

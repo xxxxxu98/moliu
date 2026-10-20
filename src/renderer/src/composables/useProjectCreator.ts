@@ -2,7 +2,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useProjectStore } from "@/stores/project.store";
 import type { GeneratedOutline } from "@/types/inspiration";
-import type { PlotNode, Volume } from "@/types/project";
+import type { PlotNode, ProjectType, Volume } from "@/types/project";
 import type { TopicDiscoveryProjectSeed } from "@/types/topic-discovery";
 import {
   buildCharactersFromOutline,
@@ -18,6 +18,8 @@ import { resolvePersistedVocabularyTier } from "@/services/story-runtime/proseRu
 export interface CreateProjectOptions {
   /** 开题中心写入的题材合同种子 */
   topicDiscoverySeed?: TopicDiscoveryProjectSeed;
+  /** 作品形态：'short' 时 plotOutline 跳过四幕/支线节点、项目落 type='short' */
+  projectType?: ProjectType;
 }
 
 export interface UseProjectCreatorReturn {
@@ -38,32 +40,32 @@ export interface UseProjectCreatorReturn {
  * 项目创建 Composable
  * 封装项目创建的通用逻辑，供 InspirationPanel 和 QuickStart 共用
  */
-export function useProjectCreator(): UseProjectCreatorReturn {
-  const router = useRouter();
-  const projectStore = useProjectStore();
+/**
+ * 从大纲构建剧情大纲节点。
+ * 长篇：四幕结构 + 子情节 + 章节级大纲；短篇（storyType='short'）：只有章节级
+ * 大纲——四幕/支线是百万字规模的叙事骨架，2~4 节的短篇塞进幕结构只会产出空壳
+ * 节点污染 plotOutline。chapter 节点两形态同构（CBN/CPNs/CEN/mustCover 透传）。
+ */
+export function buildPlotOutlineFromGenerated(
+  outline: GeneratedOutline,
+  options?: { storyType?: ProjectType },
+): PlotNode[] {
+  const plotOutline: PlotNode[] = [];
+  let plotIndex = 0;
+  const structure = outline.structure;
+  const isShort = options?.storyType === 'short';
 
-  const isCreating = ref(false);
-  const error = ref<string | null>(null);
+  // 辅助函数：提取幕内容
+  // structure.act1 可能是字符串，也可能是对象 { title, content, wordCountRatio }
+  const extractActContent = (act: any): string => {
+    if (!act) return '';
+    if (typeof act === 'string') return act;
+    if (typeof act === 'object' && act.content) return act.content;
+    return String(act);
+  };
 
-  /**
-   * 从大纲构建剧情大纲
-   * 包含四幕结构 + 子情节 + 章节级大纲
-   */
-  function buildPlotOutline(outline: GeneratedOutline): PlotNode[] {
-    const plotOutline: PlotNode[] = [];
-    let plotIndex = 0;
-    const structure = outline.structure;
-
-    // 辅助函数：提取幕内容
-    // structure.act1 可能是字符串，也可能是对象 { title, content, wordCountRatio }
-    const extractActContent = (act: any): string => {
-      if (!act) return '';
-      if (typeof act === 'string') return act;
-      if (typeof act === 'object' && act.content) return act.content;
-      return String(act);
-    };
-
-    // 添加四幕结构
+  // 添加四幕结构（短篇跳过：见函数头注释）
+  if (!isShort) {
     plotOutline.push(
       {
         id: `plot-${Date.now()}-${plotIndex++}`,
@@ -94,59 +96,67 @@ export function useProjectCreator(): UseProjectCreatorReturn {
         orderIndex: 3,
       },
     );
-
-    // 添加子情节
-    if (outline.subplots && outline.subplots.length > 0) {
-      outline.subplots.forEach((subplot) => {
-        plotOutline.push({
-          id: `plot-${Date.now()}-${plotIndex++}`,
-          title: subplot.title,
-          description: subplot.description,
-          type: "subplot" as const,
-          chapterRange: subplot.chapterRange,
-          purpose: subplot.purpose,
-          relatedCharacters: Array.isArray(subplot.relatedCharacters) ? subplot.relatedCharacters : undefined,
-          orderIndex: plotOutline.length,
-        });
-      });
-    }
-
-    // 添加章节级大纲（完整保存结构化节点和写作策略字段，供续写消费）
-    if (outline.chapters && outline.chapters.length > 0) {
-      outline.chapters.forEach((chapter, chapterIndex) => {
-        plotOutline.push({
-          id: `plot-${Date.now()}-${plotIndex++}`,
-          // 落库带序号「第N章 短标题」，与建章/续写回写口径一致（蓝图标题本身无序号）
-          title: formatStoredChapterTitle(chapterIndex + 1, chapter.title),
-          description: chapter.summary,
-          type: "chapter" as const,
-          keyEvents: Array.isArray(chapter.keyEvents) ? chapter.keyEvents : undefined,
-          relatedCharacters: Array.isArray(chapter.involvedCharacters) ? chapter.involvedCharacters : undefined,
-          // chapter 节点使用独立的章节序号空间；幕/支线的展示序号不能污染续写定位。
-          orderIndex: chapterIndex,
-          // ========== 结构化节点 ==========
-          CBN: chapter.CBN,
-          CPNs: chapter.CPNs,
-          CEN: chapter.CEN ?? chapter.coreEvent,
-          mustCover: chapter.mustCover,
-          forbiddenZones: chapter.forbiddenZones,
-          timeSpan: chapter.timeSpan,
-          // ========== 写作策略 ==========
-          chapterType: chapter.chapterType as any,
-          hookType: chapter.hookType as any,
-          pacingStrategy: chapter.pacingStrategy as any,
-          isClimax: chapter.isClimax,
-          expectedCoolPoints: chapter.expectedCoolPoints,
-          // purpose：把 CBN/CEN 摘要给 UI 展示用
-          purpose: chapter.CBN
-            ? `CBN: ${chapter.CBN}\nCEN: ${chapter.CEN || chapter.coreEvent || '待定'}`
-            : undefined,
-        });
-      });
-    }
-
-    return plotOutline;
   }
+
+  // 添加子情节（短篇跳过：单线叙事）
+  if (!isShort && outline.subplots && outline.subplots.length > 0) {
+    outline.subplots.forEach((subplot) => {
+      plotOutline.push({
+        id: `plot-${Date.now()}-${plotIndex++}`,
+        title: subplot.title,
+        description: subplot.description,
+        type: "subplot" as const,
+        chapterRange: subplot.chapterRange,
+        purpose: subplot.purpose,
+        relatedCharacters: Array.isArray(subplot.relatedCharacters) ? subplot.relatedCharacters : undefined,
+        orderIndex: plotOutline.length,
+      });
+    });
+  }
+
+  // 添加章节级大纲（完整保存结构化节点和写作策略字段，供续写消费）
+  if (outline.chapters && outline.chapters.length > 0) {
+    outline.chapters.forEach((chapter, chapterIndex) => {
+      plotOutline.push({
+        id: `plot-${Date.now()}-${plotIndex++}`,
+        // 落库带序号「第N章 短标题」，与建章/续写回写口径一致（蓝图标题本身无序号）
+        title: formatStoredChapterTitle(chapterIndex + 1, chapter.title),
+        description: chapter.summary,
+        type: "chapter" as const,
+        keyEvents: Array.isArray(chapter.keyEvents) ? chapter.keyEvents : undefined,
+        relatedCharacters: Array.isArray(chapter.involvedCharacters) ? chapter.involvedCharacters : undefined,
+        // chapter 节点使用独立的章节序号空间；幕/支线的展示序号不能污染续写定位。
+        orderIndex: chapterIndex,
+        // ========== 结构化节点 ==========
+        CBN: chapter.CBN,
+        CPNs: chapter.CPNs,
+        CEN: chapter.CEN ?? chapter.coreEvent,
+        mustCover: chapter.mustCover,
+        forbiddenZones: chapter.forbiddenZones,
+        timeSpan: chapter.timeSpan,
+        // ========== 写作策略 ==========
+        chapterType: chapter.chapterType as any,
+        hookType: chapter.hookType as any,
+        pacingStrategy: chapter.pacingStrategy as any,
+        isClimax: chapter.isClimax,
+        expectedCoolPoints: chapter.expectedCoolPoints,
+        // purpose：把 CBN/CEN 摘要给 UI 展示用
+        purpose: chapter.CBN
+          ? `CBN: ${chapter.CBN}\nCEN: ${chapter.CEN || chapter.coreEvent || '待定'}`
+          : undefined,
+      });
+    });
+  }
+
+  return plotOutline;
+}
+
+export function useProjectCreator(): UseProjectCreatorReturn {
+  const router = useRouter();
+  const projectStore = useProjectStore();
+
+  const isCreating = ref(false);
+  const error = ref<string | null>(null);
 
   /**
    * 从大纲构建角色信息
@@ -709,7 +719,9 @@ export function useProjectCreator(): UseProjectCreatorReturn {
       const outlineData = JSON.parse(JSON.stringify(outline));
 
       // 构建项目数据
-      const plotOutline = buildPlotOutline(outlineData);
+      const plotOutline = buildPlotOutlineFromGenerated(outlineData, {
+        storyType: options.projectType,
+      });
       const characters = buildCharacters(outlineData);
       const foreshadows = buildForeshadows(outlineData);
       const worldSchema = buildWorldSchema(outlineData);
@@ -730,6 +742,8 @@ export function useProjectCreator(): UseProjectCreatorReturn {
         foreshadows,
         worldSchema,
         targetWordCount: outlineData.estimatedWordCount,
+        // 短篇落 type='short'；长篇不传（createProject 默认 'long'），存量语义不变
+        ...(options.projectType === 'short' ? { type: 'short' as const } : {}),
       });
 
       if (newProject) {

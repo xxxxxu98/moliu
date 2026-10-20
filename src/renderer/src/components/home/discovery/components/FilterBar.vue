@@ -19,6 +19,8 @@ defineProps<{
   hasActiveFilters: boolean;
   disabled: boolean;
   wordCountRange: string;
+  /** 字数档位选项；短篇完结模式下父级传短篇档位，缺省为长篇全量档位 */
+  wordCountOptions?: { label: string; value: string }[];
 }>();
 
 const emit = defineEmits<{
@@ -132,6 +134,7 @@ const lengthOptions: { id: TopicLength; label: string }[] = [
       <WordCountSelector
         :model-value="wordCountRange"
         :disabled="disabled"
+        :options="wordCountOptions"
         @update:model-value="emit('update:wordCountRange', $event)"
       />
     </div>

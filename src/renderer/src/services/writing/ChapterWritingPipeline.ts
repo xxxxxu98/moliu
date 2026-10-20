@@ -1247,13 +1247,17 @@ export class ChapterWritingPipeline {
       }
 
       // 埋设流转（accepted commit 的状态投影）：大纲预埋伏笔（planned）在本章
-      // 到达规划埋设点、且本章蓝图确实承载该线索（实体词共现，见
+      // 到达规划埋设点、且本章蓝图或正文确实承载该线索（实体词共现，见
       // detectPlannedForeshadowings 标定注释）时，转 buried 并回填
       // actualPlantedChapter。确定性检测（非判官），失败只记 warning。
+      // 共现文本纳入正文（与记忆提取同口径）：短故事 2026-10-17 实证——伏笔 hint
+      // 为完整叙述句时，与指令式 mustCover/CBN 的 2-gram 重合恒 <5，埋设流转
+      // 永不触发 → 判官回收候选只认已埋设伏笔 → 台账死锁在 planned（内容层
+      // 已实际回收而状态机不动）。正文写了伏笔细节才是「实际埋设」的直接证据。
       const plantedIds = this.detectPlannedForeshadowings({
         foreshadows: input.project.foreshadows ?? [],
         chapterNumber,
-        chapterOutline: mergeChapterBlueprintText(taskBook, input.chapter),
+        chapterOutline: `${mergeChapterBlueprintText(taskBook, input.chapter)}\n${contentForPersist}`,
         characterNames: (input.project.characters ?? []).map(c => c.name),
       });
       if (plantedIds.length > 0 && this.foreshadowClient?.markPlanted) {

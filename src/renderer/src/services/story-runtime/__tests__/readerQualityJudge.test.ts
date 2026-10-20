@@ -243,4 +243,33 @@ describe('ReaderQualityJudge', () => {
       confidence: 0.8,
     });
   });
+  it('评审输出畸形（空响应/维度 NaN）重试一次后恢复——r28 生成轮大纲评委双死形态', async () => {
+    const validPayload = {
+      dimensions: {
+        openingAttraction: 88, coreSellingPoint: 86, protagonistDrive: 85,
+        conflictEscalation: 84, payoffPlanning: 85, characterRelations: 82,
+        suspensePlanning: 85, audienceFit: 86,
+      },
+      wouldStartReading: true,
+      confidence: 0.9,
+      issues: [],
+      summary: '可开读。',
+    };
+    let call = 0;
+    const generate = vi.fn(async (request: StructuredAIRequest<unknown>): Promise<unknown> => {
+      call += 1;
+      if (call === 1) {
+        // NaN 形态：parse 回调里 zod 拒掉（Invalid input: expected number, received NaN）
+        request.parse({ ...validPayload, dimensions: { ...validPayload.dimensions, suspensePlanning: Number.NaN } });
+        throw new Error('unreachable');
+      }
+      return request.parse(validPayload);
+    });
+    const result = await new ReaderQualityJudge({ generate }).evaluateOutline({
+      context,
+      outline: { title: '测试书' },
+    });
+    expect(result.score).toBeGreaterThan(80);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
 });

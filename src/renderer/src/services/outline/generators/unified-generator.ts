@@ -761,6 +761,24 @@ export class UnifiedOutlineGenerator {
   }
 
   /**
+   * 短篇生成器（ShortStoryOutlineGenerator）的结构化文本调用入口：
+   * 与滚动续纲同一注入模式——短篇管线不自建请求层，复用这里的
+   * 流式读回 / 超时 / trace / 错误归一，trace purpose 标 short-story。
+   */
+  async callStructuredTextForShortStory(
+    systemPrompt: string,
+    userPrompt: string,
+    options?: GenerateOptions,
+  ): Promise<string> {
+    return this.callStructuredTextMode(
+      systemPrompt,
+      userPrompt,
+      { ...this.defaultOptions, ...options },
+      'short-story',
+    );
+  }
+
+  /**
    * 大纲 agent 回合的多轮传输通道：与 callStructuredTextMode 同一请求层
    * （流式读回 / 超时 / max_tokens 与温度约束降级 / trace / 错误归一），
    * 只是消息数组允许 assistant 角色。温度用辅助档 0.2（修复判定任务，非创作）。
@@ -803,7 +821,15 @@ export class UnifiedOutlineGenerator {
           'reader-outline-judge',
         );
         if (!content) throw new Error('读者判官 API 未返回内容');
-        return robustJsonParse(content) as unknown;
+        // r29/r30/r31 实证（生成期判官闭环每次实战必死的根因）：robustJsonParse 返回
+        // ParseResult 包装器（{success,data,...}），不是数据本体——直接透传会让下游
+        // schema.parse 在包装器上报 dimensions invalid_type。这里拆包返回 data；
+        // 双重编码形态（模型把 JSON 当字符串再包一层引号）也在此展开。
+        const parsed = robustJsonParse(content);
+        if (parsed.success && parsed.data !== undefined) return parsed.data as unknown;
+        const inner = typeof parsed.data === 'string' ? robustJsonParse(parsed.data) : null;
+        if (inner?.success && inner.data !== undefined) return inner.data as unknown;
+        throw new Error(`读者判官输出无法解析为 JSON：${parsed.error?.slice(0, 120) ?? '未知形态'}`);
       },
     };
     const judge = new ReaderQualityJudge(judgeAi);

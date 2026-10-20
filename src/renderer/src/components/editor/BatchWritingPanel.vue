@@ -50,6 +50,7 @@ import { useI18n } from 'vue-i18n';
 import { useBatchWriter } from '@/composables/useBatchWriter';
 import { useProjectStore } from '@/stores/project.store';
 import type { UseBatchWriterReturn, EndingCheckResult } from '@/composables/useBatchWriter';
+import { projectTypeOf } from '@/types/project';
 import type { ReviewStrictness } from '@/services/review/blocking-review.service';
 import {
   wordCountOptions,
@@ -101,6 +102,20 @@ const {
 } = batchWriter;
 
 const startBatchWriting: UseBatchWriterReturn['startBatchWriting'] = batchWriter.startBatchWriting;
+const startShortStoryWriting: UseBatchWriterReturn['startShortStoryWriting'] =
+  batchWriter.startShortStoryWriting;
+
+// 短篇（短故事一期）：模式与每章字数被节数合同接管，入口只剩「写完整篇」
+const isShortStory = computed(() => projectTypeOf(projectStore.currentProject) === 'short');
+const shortStoryInfo = computed(() => {
+  const project = projectStore.currentProject;
+  const chapters = projectStore.sortedChapters;
+  return {
+    sectionCount: chapters.length,
+    targetWords: project?.metadata?.plannedWordCount ?? project?.targetWordCount ?? 0,
+    writtenSections: chapters.filter(chapter => chapter.content?.trim()).length,
+  };
+});
 
 // 目标数量
 const targetCount = ref(10);
@@ -250,6 +265,14 @@ function getStepStatus(stepName: string): 'pending' | 'active' | 'completed' | '
 
 // 开始写作
 async function handleStart() {
+  if (isShortStory.value) {
+    await startShortStoryWriting({
+      ...batchConfig.value,
+      useTaskBook: true, // 强制
+      maxRetries: batchConfig.value.maxRetries,
+    });
+    return;
+  }
   if (writingMode.value === 'specific') {
     target.value = 'specific';
     await startBatchWriting(targetCount.value, {
@@ -487,7 +510,27 @@ function getStrictnessBg(strictness: ReviewStrictness): string {
 
     <!-- 写作模式选择 -->
     <div v-if="!isWriting" class="mb-6">
-      <div class="mb-3">
+      <!-- 短篇：写整篇（scope 模式，写完节拍表即停） -->
+      <div v-if="isShortStory">
+        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">写作目标</h4>
+        <div
+          class="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800/50"
+        >
+          <div class="flex items-center gap-2 mb-2 text-amber-700 dark:text-amber-400">
+            <Zap class="w-4 h-4" />
+            <span class="text-sm font-medium">写完整篇</span>
+          </div>
+          <div class="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+            <div>
+              {{ shortStoryInfo.sectionCount }} 节 · 目标约
+              {{ shortStoryInfo.targetWords ? shortStoryInfo.targetWords.toLocaleString() : '—' }} 字
+            </div>
+            <div>已写 {{ shortStoryInfo.writtenSections }}/{{ shortStoryInfo.sectionCount }} 节，逐节过合同与判官，写完节拍表自动停</div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="mb-3">
         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">写作目标</h4>
         <NRadioGroup v-model:value="writingMode" class="flex gap-4">
           <NRadio value="specific" label="写指定数量" />
@@ -496,7 +539,10 @@ function getStrictnessBg(strictness: ReviewStrictness): string {
       </div>
 
       <!-- 指定数量输入 -->
-      <div v-if="writingMode === 'specific'" class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+      <div
+        v-if="!isShortStory && writingMode === 'specific'"
+        class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50"
+      >
         <div class="flex items-center gap-3">
           <span class="text-sm text-gray-600 dark:text-gray-400">连续写</span>
           <NInputNumber v-model:value="targetCount" :min="1" :max="100" size="small" class="w-24" />
@@ -508,7 +554,7 @@ function getStrictnessBg(strictness: ReviewStrictness): string {
       </div>
 
       <!-- 写到完结 -->
-      <div v-else class="space-y-3">
+      <div v-else-if="!isShortStory" class="space-y-3">
         <div class="text-sm text-gray-600 dark:text-gray-400">
           基于情节完整性自动判断完结时机，写完大纲章节后智能创建新章节直到故事完结
         </div>
@@ -689,8 +735,11 @@ function getStrictnessBg(strictness: ReviewStrictness): string {
       <NCollapse class="mt-4" :default-expanded-names="['config']">
         <NCollapseItem title="写作配置" name="config">
           <div class="space-y-4">
-            <!-- 每章字数 -->
-            <div class="flex items-center justify-between gap-2">
+            <!-- 每章字数（短篇隐藏：字数目标由节数合同接管，篇目标÷节数均摊） -->
+            <div
+              v-if="!isShortStory"
+              class="flex items-center justify-between gap-2"
+            >
               <div class="flex items-center gap-2">
                 <Type class="w-4 h-4 text-gray-500" />
                 <span class="text-sm text-gray-700 dark:text-gray-300 text-nowrap">每章字数</span>
@@ -847,7 +896,13 @@ function getStrictnessBg(strictness: ReviewStrictness): string {
         <template #icon>
           <Play class="w-4 h-4" />
         </template>
-        {{ writingMode === 'finish' ? '开始写作（写到完结）' : '开始写作' }}
+        {{
+          isShortStory
+            ? `写完整篇（${shortStoryInfo.sectionCount} 节）`
+            : writingMode === 'finish'
+              ? '开始写作（写到完结）'
+              : '开始写作'
+        }}
       </NButton>
 
       <NButton v-if="isWriting" type="warning" @click="handlePauseResume">

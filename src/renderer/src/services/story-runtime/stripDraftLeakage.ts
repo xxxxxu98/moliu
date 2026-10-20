@@ -109,13 +109,82 @@ export function stripTrailingJsonClosers(paragraph: string): string {
   return trimmed.trim();
 }
 
+/** 合法中文正文的自然段不会以裸汉字或逗号收尾（段末必是句末标点/闭引号/省略号） */
+const BARE_CJK_END_RE = /[\u4e00-\u9fa5]$/u;
+/** 残段续接形态：下一段以中文字符或中文标点起头（不是引号/结构符） */
+const CONTINUATION_START_RE = /^[\u4e00-\u9fa5，。！？；、…]/u;
+/** 段末冒号（说话提示语引出对白的形态） */
+const COLON_END_RE = /[：:]$/u;
+/** 段末逗号（对白被叙述动作打断的形态） */
+const COMMA_END_RE = /[，,]$/u;
+
+/**
+ * 引号碎裂重组（2026-10-18 r27-S2-02 实证）：模型在结构化段落输出里把对白的
+ * 中文弯引号写成 ASCII 双引号，解析器把直引号当 JSON 字符串边界——原本一段的
+ * 「……存的是“赵护士”三个字。」被切成三个残段（……存的是｜赵护士｜三个字。），
+ * 引号全部丢失、正文被碎成上百段。合法段不会以裸汉字/逗号收尾，据此确定性重组：
+ * - 形态1 叙述流进引号词：A 裸汉字收尾 + B 短残段 + C 续接 → A+“B”+C
+ * - 形态2 冒号引出对白：A 冒号收尾 + B 残段且 B 不以开引号起头 → A+“B”
+ * - 形态3 对白被叙述打断：短残段 A 逗号收尾 → “A”+B；已带开引号的
+ *   未闭合段 A 逗号收尾 → A+“B”(+)（连续折叠可重建
+ *   “赵护士，”周桂芝喉咙发紧…，“你这句话…”的原貌）
+ * - 形态4 悬挂尾巴：A 裸汉字收尾 + B 同为短残段（≤40）→ A+B 直拼；
+ *   B 是完整长段时不拼（保守，避免破坏合法段落结构）
+ * 只处理缺句末标点的残段；完整段一律不动，排比/首尾呼应等合法修辞不受影响。
+ */
+export function repairQuoteFragmentedParagraphs(paragraphs: string[]): string[] {
+  let current = paragraphs.map(p => p.trim()).filter(Boolean);
+  // 反复折叠直到无可合并（碎裂常连片出现：一句被切三段后下一句又被切两段）；上限防御
+  for (let pass = 0; pass < 60; pass += 1) {
+    let merged = false;
+    for (let i = 0; i < current.length; i += 1) {
+      const a = current[i];
+      const b = current[i + 1];
+      const c = current[i + 2];
+      if (!b) continue;
+      let replacement: string | null = null;
+      let span = 2;
+      if (COLON_END_RE.test(a) && !/^[\u201C「『]/u.test(b)) {
+        // 形态2：A：+ B → A：“B”
+        replacement = `${a}\u201C${b}\u201D`;
+      } else if (BARE_CJK_END_RE.test(a) && c && b.length <= 40 && CONTINUATION_START_RE.test(c)) {
+        // 形态1：A 汉字收尾 + 短B + C 续接 → A+“B”+C
+        replacement = `${a}\u201C${b}\u201D${c}`;
+        span = 3;
+      } else if (
+        COMMA_END_RE.test(a) &&
+        a.length <= 40 &&
+        !/^\u201C/u.test(a)
+      ) {
+        // 形态3a：短A，+ B → “A”+B（对白被叙述动作打断的开头半截）
+        replacement = `\u201C${a}\u201D${b}`;
+      } else if (COMMA_END_RE.test(a) && /^\u201C/u.test(a)) {
+        // 形态3b：A 以开引号起头（未闭合对白段）以逗号收尾 + B → A+“B”
+        // （B 收在句末标点时直接闭引号；未收则留给排版层 repairUnbalancedQuotes 补）
+        replacement = /[。！？…!?]$/u.test(b)
+          ? `${a}\u201C${b}\u201D`
+          : `${a}\u201C${b}`;
+      } else if (BARE_CJK_END_RE.test(a) && b.length <= 40) {
+        // 形态4：悬挂尾巴直拼（B 同为短残段；B 是完整长段时不拼——裸汉字结尾的
+        // 完整段可能是模型有意为之，误拼会破坏段落密度结构，留给残句门禁反馈）
+        replacement = a + b;
+      }
+      if (replacement === null) continue;
+      current = [...current.slice(0, i), replacement, ...current.slice(i + span)];
+      merged = true;
+      break;
+    }
+    if (!merged) return current;
+  }
+  return current;
+}
+
 /**
  * 清洗场景草稿段落：删除纯 schema 段，剥离段末 JSON 括号残留。
  * 合法叙述段落原样保留。
  */
 export function sanitizeSceneDraftParagraphs(paragraphs: string[]): string[] {
   const result: string[] = [];
-
   for (const raw of paragraphs) {
     if (!raw?.trim()) continue;
 
@@ -162,7 +231,8 @@ export function sanitizeSceneDraftParagraphs(paragraphs: string[]): string[] {
     result.push(paragraph);
   }
 
-  return result;
+  // 引号碎裂重组（r27-S2-02）：直引号当 JSON 边界切碎的残段在此拼回并恢复弯引号
+  return repairQuoteFragmentedParagraphs(result);
 }
 
 /** 对已拼接的正文做同样清洗（管道出口兜底） */

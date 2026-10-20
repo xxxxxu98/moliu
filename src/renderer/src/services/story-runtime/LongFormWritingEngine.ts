@@ -66,6 +66,15 @@ import {
 export const DEFAULT_MAX_REWRITE_ROUNDS = 1;
 
 /**
+ * 结构化段落输出（整章扩写/末尾补字/压缩改写）的引号纪律。
+ * 2026-10-18 r27-S2-02 实证：GLM-5.3 正式版把对白弯引号写成 ASCII 双引号，
+ * 解析器把直引号当 JSON 字符串边界——一句话碎成三段且引号全失（ch3 全章
+ * 116 碎段零引号）。起草 schema 的 system 已有此纪律，三条段落输出路径漏了。
+ */
+const JSON_PROSE_QUOTE_DISCIPLINE =
+  '对话必须用中文弯引号\u201C\u201D成对包住，开闭各一个；严禁在段落字符串里使用 ASCII 双引号——它是 JSON 结构符，会把一段正文切碎成多个残段；台词不得拆成单独的数组元素，一个自然段就是一个数组元素。';
+
+/**
  * 步骤级瞬态重试：把单步 AI 调用包一层，瞬态错误（网络/超时/截断/5xx/429）重试 maxRetries 次，
  * 持久错误（schema/审核/4xx）立即抛出。重试仅针对单步，已生成的产物（如 draft）由调用方保留复用。
  */
@@ -1179,6 +1188,7 @@ export class LongFormWritingEngine {
         system: [
           '你是长篇小说的场景作者。下面这份稿偏短。在原有情节内部补对话、动作和感官，输出完整章节。',
           '不要新开支线，不要把已写过的场面换措辞再写一遍，不要把章末悬念当场解释掉。',
+          JSON_PROSE_QUOTE_DISCIPLINE,
           '只输出一个 JSON 对象：{"paragraphs":["段落1","段落2"]}',
         ].join('\n'),
         prompt: buildInPlaceExpandPrompt({
@@ -1308,6 +1318,7 @@ export class LongFormWritingEngine {
             '你是网文补字续写引擎。从原文结尾处自然续写，只输出一个 JSON 对象：{"paragraphs":["段落1","段落2"]}',
             `当前约 ${currentBounds.currentWords} 字，需补足至 ${currentBounds.minWords}–${currentBounds.maxWords} 字（目标 ${target}）。`,
             '只输出新增的续写段落，不要重复原文已有内容；段落之间文气连贯，禁止把已写过的场面换措辞重写。',
+            JSON_PROSE_QUOTE_DISCIPLINE,
             '不要输出 Markdown 代码块或任何解释文字。',
           ].join('\n'),
           prompt,
@@ -1407,6 +1418,7 @@ export class LongFormWritingEngine {
             `当前约 ${countWords(content)} 字，必须压缩到 ${bounds.minWords}–${bounds.maxWords} 字（目标 ${target}）。`,
             `严禁压到低于 ${bounds.minWords} 字；删注水即可，不要压成剧情梗概。`,
             '保留全部关键情节与章末钩子；不要输出 Markdown 代码块或解释。',
+            JSON_PROSE_QUOTE_DISCIPLINE,
           ].join('\n'),
           prompt: buildCondensePrompt({
             existingContent: content,

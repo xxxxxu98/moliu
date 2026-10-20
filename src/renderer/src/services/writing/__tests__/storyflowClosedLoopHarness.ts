@@ -27,11 +27,17 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
 import { UnifiedOutlineGenerator } from '@/services/outline/generators/unified-generator';
+import { ShortStoryOutlineGenerator } from '@/services/outline/generators/short-story-generator';
 import {
   mapExecutableOutlineToGeneratedOutline,
   summarizeDuplicateChapterCbn,
 } from '@/services/outline/adapters/executable-outline-adapter';
 import { inspectOutlineCompleteness } from '@/services/outline/validation/outlineCompleteness';
+import { inspectShortStoryOutline } from '@/services/outline/validation/short-story-completeness';
+import {
+  SHORT_STORY_DEFAULT_WORD_RANGE,
+  buildShortStoryScale,
+} from '@/services/outline/utils/short-story-scale';
 import { volumeAssignmentSourceFromProject, volumeIdForChapter } from '@/services/outline/volumeAssignment';
 import {
   rollOutlineForward,
@@ -73,10 +79,18 @@ export interface StoryflowClosedLoopOptions {
   /** 每章目标字数（真实 AI 冒烟建议 1500-2500） */
   targetWordCount?: number;
   runIdPrefix?: string;
+  /**
+   * 作品形态（短故事一期）：'short' 时大纲走 ShortStoryOutlineGenerator
+   * （单步 JSON + 节数合同），建项目落 type='short'，字数按 shortStoryWordTarget。
+   * 缺省 'long'——长篇冒烟行为不变。
+   */
+  storyType?: 'long' | 'short';
 }
 
 export interface StoryflowClosedLoopResult {
   cfg: ResolvedRealAiConfig;
+  /** 本轮作品形态（summary 落盘，triage/书审按形态对口径） */
+  storyType: 'long' | 'short';
   /** 复用 MOLIU_OUTLINE_CACHE 缓存大纲时不会跑方向生成，此处为 null */
   direction: OutlineDirection | null;
   executableOutline: ExecutableOutline;
@@ -845,8 +859,13 @@ export async function runStoryflowClosedLoop(
 ): Promise<StoryflowClosedLoopResult> {
   const prompt =
     options.prompt ?? '一个现代社畜穿越到古代朝堂，凭借现代知识在官场步步高升，卷入皇权之争';
-  const wordCountRange = options.wordCountRange ?? '30万-60万';
-  const chapterCount = options.chapterCount ?? DEFAULT_STORYFLOW_CHAPTER_COUNT;
+  const storyType = options.storyType ?? 'long';
+  const wordCountRange =
+    options.wordCountRange ?? (storyType === 'short' ? SHORT_STORY_DEFAULT_WORD_RANGE : '30万-60万');
+  // 短篇章数由节数合同锁死（字数区间→节数），请求章数必须等于节数，不允许 MOLIU_CHAPTER_COUNT 顶爆
+  const shortScale = storyType === 'short' ? buildShortStoryScale(wordCountRange) : null;
+  const chapterCount =
+    options.chapterCount ?? (shortScale ? shortScale.sectionCount : DEFAULT_STORYFLOW_CHAPTER_COUNT);
   const targetWordCount = options.targetWordCount ?? 2000;
   // 并发矩阵时带后缀（storyflow-<suffix>），project-store 与 trace 文件名随之隔离
   const suffix = resolveStoryflowRunSuffix();
@@ -886,12 +905,22 @@ export async function runStoryflowClosedLoop(
   };
   const generateExecutableOutline = async (): Promise<ExecutableOutline> => {
     const generator = new UnifiedOutlineGenerator();
+    // 短篇管线与 useOutlineGenerator 同一注入模式：AI 请求层复用长篇生成器公开入口
+    const shortGenerator = new ShortStoryOutlineGenerator({
+      callStructuredText: (system, user, callOptions) =>
+        generator.callStructuredTextForShortStory(system, user, callOptions),
+    });
     const outlineTraceRunId = `${runIdPrefix}-outline-${Date.now()}`;
     const directionsStartedAt = Date.now();
-    const dirResult = await generator.generateDirections(prompt, {
-      wordCountRange,
-      trace: { runId: outlineTraceRunId, model: cfg.model, provider: cfg.provider },
-    });
+    const dirResult = await (storyType === 'short'
+      ? shortGenerator.generateDirections(prompt, {
+          wordCountRange,
+          trace: { runId: outlineTraceRunId, model: cfg.model, provider: cfg.provider },
+        })
+      : generator.generateDirections(prompt, {
+          wordCountRange,
+          trace: { runId: outlineTraceRunId, model: cfg.model, provider: cfg.provider },
+        }));
     phaseTimings.outlineDirectionsMs += Date.now() - directionsStartedAt;
     if (!dirResult.directions || dirResult.directions.length === 0) {
       throw new Error(
@@ -906,11 +935,18 @@ export async function runStoryflowClosedLoop(
       wordCountRange,
       trace: { runId: outlineTraceRunId, model: cfg.model, provider: cfg.provider },
     };
-    // 读者判官开关与拆章同文重拆都在 generator 内（与 useOutlineGenerator 同一入口）
-    const expandedResult = await generator.expandDirection(prompt, direction, {
-      ...expandOptions,
-      readerOutlineJudge: generator.resolveDefaultReaderOutlineJudge(expandOptions),
-    });
+    // 短篇展开：单步 JSON + inspectShortStoryOutline 门禁。判官闭环 r28 起同样接入
+    // （2026-10-18 实证：短篇此前无判官拦截，81.3<85 的大纲前提缺陷直接流进终稿）。
+    // 长篇：读者判官开关与拆章同文重拆都在 generator 内（与 useOutlineGenerator 同一入口）
+    const expandedResult = await (storyType === 'short'
+      ? shortGenerator.expandDirection(prompt, direction, {
+          ...expandOptions,
+          readerOutlineJudge: generator.resolveDefaultReaderOutlineJudge(expandOptions),
+        })
+      : generator.expandDirection(prompt, direction, {
+          ...expandOptions,
+          readerOutlineJudge: generator.resolveDefaultReaderOutlineJudge(expandOptions),
+        }));
     if (expandedResult.readerEvaluation) {
       console.info(
         `[storyflow] 大纲读者判官闭环：score=${expandedResult.readerEvaluation.score} wouldStart=${expandedResult.readerEvaluation.wouldStartReading} blocking=${expandedResult.readerEvaluation.blockingIssues} rounds=${expandedResult.readerEvaluation.judgeRounds} repaired=${expandedResult.readerEvaluation.repaired}`
@@ -939,6 +975,7 @@ export async function runStoryflowClosedLoop(
           version: 1,
           prompt,
           wordCountRange,
+          storyType,
           provider: cfg.provider,
           model: cfg.model,
           outline: expanded,
@@ -965,6 +1002,7 @@ export async function runStoryflowClosedLoop(
         version?: number;
         prompt?: string;
         wordCountRange?: string;
+        storyType?: 'long' | 'short';
         provider?: string;
         model?: string;
         outline?: ExecutableOutline;
@@ -973,13 +1011,19 @@ export async function runStoryflowClosedLoop(
         checkpoint.version === 1 &&
         checkpoint.prompt === prompt &&
         checkpoint.wordCountRange === wordCountRange &&
+        (checkpoint.storyType ?? 'long') === storyType &&
         checkpoint.provider === cfg.provider &&
         checkpoint.model === cfg.model;
-      if (
-        matchesRun &&
-        checkpoint.outline &&
-        inspectOutlineCompleteness(checkpoint.outline).canApply
-      ) {
+      // 门禁按形态分流：长篇 50 章启动包门禁对短篇大纲必然 fail-closed
+      const checkpointApplicable = checkpoint.outline
+        ? storyType === 'short'
+          ? inspectShortStoryOutline(
+              checkpoint.outline,
+              shortScale?.sectionCount ?? buildShortStoryScale(wordCountRange).sectionCount,
+            ).canApply
+          : inspectOutlineCompleteness(checkpoint.outline).canApply
+        : false;
+      if (matchesRun && checkpointApplicable) {
         resumableOutline = checkpoint.outline;
       }
     } catch {
@@ -1022,6 +1066,8 @@ export async function runStoryflowClosedLoop(
 
   const generatedOutline = mapExecutableOutlineToGeneratedOutline(executableOutline, {
     targetWordCountRange: wordCountRange,
+    // 短篇不走万级 parseWordCountRange（estimatedWordCount 按节数×每节字数直算）
+    ...(storyType === 'short' ? { storyType: 'short' as const } : {}),
   });
   const outlineChapters = generatedOutline.chapters;
   if (!outlineChapters || outlineChapters.length < 2) {
@@ -1046,7 +1092,10 @@ export async function runStoryflowClosedLoop(
     createdChapterIds = projectStore.chapters.map(chapter => chapter.id);
   } else {
     const projectCreator = useProjectCreator();
-    const createdId = await projectCreator.createProject(generatedOutline, {});
+    const createdId = await projectCreator.createProject(generatedOutline, {
+      // 短篇落 type='short'（plotOutline 跳过四幕/支线、批量字数走 shortStoryWordTarget）
+      ...(storyType === 'short' ? { projectType: 'short' as const } : {}),
+    });
     if (!createdId) {
       throw new Error(
         `storyflow 闭环失败：应用大纲失败（createProject 返回 null，${projectCreator.error.value}）`
@@ -1099,7 +1148,13 @@ export async function runStoryflowClosedLoop(
     outlineWarnings.push('[滚动续纲] pre 模式为非生产调试路径（开跑前一次性滚动+占位兜底），本轮结果不作上线判定');
   }
   const chapterNodesBeforeRoll = project.plotOutline.filter(node => node.type === 'chapter').length;
-  const rollNeeded = chapterCount > chapterNodesBeforeRoll;
+  // 短篇大纲一次性出全（节数合同），滚动续纲（每轮补 50 章）对短篇纯属破坏，禁止触发
+  const rollNeeded = storyType !== 'short' && chapterCount > chapterNodesBeforeRoll;
+  if (storyType === 'short' && chapterCount > chapterNodesBeforeRoll) {
+    outlineWarnings.push(
+      `[短篇] 请求章数 ${chapterCount} 超出节数合同 ${chapterNodesBeforeRoll}，按节数合同截断（短篇不滚动续纲）`
+    );
+  }
   let outlineRoll: StoryflowOutlineRollReport | undefined;
   if (rollNeeded && isRealAiEnabled() && rollMode === 'pre') {
     const rollStartedAt = Date.now();
@@ -1356,7 +1411,8 @@ export async function runStoryflowClosedLoop(
     // 带着已写章节 digest 滚，这是「承接实写状态」的核心质量路径）。
     // 直调 rollOutlineForward 并原地变更 liveProject（session 内部引用）：
     // ensureStoryflowWritingCapacity 会 clone 后再滚，产物回不到 session 的章节定位闭包。
-    ...(rollMode === 'mid' && isRealAiEnabled()
+    // 短篇无滚动续纲（节数合同一次性出全），不接该回调。
+    ...(rollMode === 'mid' && storyType !== 'short' && isRealAiEnabled()
       ? {
           onRunwayLow: async ({ runway, writtenThrough, nextChapterNumber, project: liveProject }) => {
             const rollStartedAt = Date.now();
@@ -1446,6 +1502,7 @@ export async function runStoryflowClosedLoop(
 
   return {
     cfg,
+    storyType,
     direction,
     executableOutline,
     generatedOutline,

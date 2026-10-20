@@ -27,6 +27,7 @@ import {
 
 import type { ChapterWriteOutput } from './ChapterWritingPipeline';
 import { calculateDynamicWordCount } from './dynamicWordCount';
+import { calculateShortStoryWordTarget } from './shortStoryWordTarget';
 
 /** 持久错误（schema/审核/字数/auth/4xx）立即重试上限：给模型换写法的机会，但不退避 */
 export const PERSISTENT_MAX_RETRIES = 3;
@@ -42,9 +43,11 @@ const FORESHADOW_EXEMPT_AFTER_REJECTS = 2;
  * 单章字数目标：按章节位置与蓝图密度动态计算（黄金三章/高潮章/密集/过渡）。
  * 节点按 orderIndex 定位（plotOutline 混有 act/subplot 节点，不能按数组下标取），
  * 缺失时回退「第 N 个 chapter 节点 = 第 N 章」的位置口径。
+ * 短篇（type='short'）改走 calculateShortStoryWordTarget：篇目标÷节数均摊，
+ * 末节上浮——calculateDynamicWordCount 的前 3 章恒 2600 字会把 2-4 节短篇钳死。
  */
 export function resolveBatchChapterWordTarget(
-  project: Pick<Project, 'plotOutline' | 'metadata'>,
+  project: Pick<Project, 'plotOutline' | 'metadata' | 'type' | 'targetWordCount'>,
   chapterNumber: number,
   baseWordCount: number
 ): number {
@@ -55,6 +58,21 @@ export function resolveBatchChapterWordTarget(
     chapterNodes.find(node => node.orderIndex === chapterNumber - 1) ??
     chapterNodes[chapterNumber - 1];
   const totalChapters = project.metadata?.plannedChapterCount || chapterNodes.length || 100;
+  if (project.type === 'short') {
+    const sectionCount = Math.min(
+      Math.max(project.metadata?.plannedChapterCount || chapterNodes.length || 3, 2),
+      4,
+    );
+    const targetWords =
+      project.metadata?.plannedWordCount ||
+      project.targetWordCount ||
+      chapterNodes.length * 4000;
+    return calculateShortStoryWordTarget({
+      chapterNumber,
+      sectionCount,
+      targetWords,
+    });
+  }
   return calculateDynamicWordCount({
     chapterNumber,
     totalChapters,

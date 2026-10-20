@@ -21,6 +21,7 @@ const formData = ref({
   name: '',
   description: '',
   status: 'planning' as 'planning' | 'writing' | 'paused' | 'completed',
+  type: 'long' as 'long' | 'short',
 });
 
 const isCreating = ref(false);
@@ -33,6 +34,11 @@ const statusOptions = [
   { label: '已完成', value: 'completed' },
 ];
 
+const typeOptions = [
+  { label: '长篇连载（卷章结构，滚动大纲）', value: 'long' },
+  { label: '短篇完结（2-4 节，一次成篇）', value: 'short' },
+];
+
 async function handleCreate() {
   if (!isValid.value || isCreating.value) return;
 
@@ -43,6 +49,7 @@ async function handleCreate() {
       name: formData.value.name.trim(),
       description: formData.value.description.trim(),
       status: formData.value.status,
+      type: formData.value.type,
     });
 
     if (newProject) {
@@ -89,8 +96,18 @@ function handleClose() {
       </template>
 
       <NForm :model="formData" class="space-y-4">
-        <NFormItem 
-          path="name" 
+        <NFormItem
+          path="type"
+          label="作品形态"
+        >
+          <NSelect
+            v-model:value="formData.type"
+            :options="typeOptions"
+          />
+        </NFormItem>
+
+        <NFormItem
+          path="name"
           label="项目名称"
           :required="true"
         >

@@ -780,6 +780,9 @@ export function useBatchWriter(): UseBatchWriterReturn {
   function ensureOutlineRunwayAsync(): void {
     const project = projectStore.currentProject;
     if (!project || outlineRollInFlight) return;
+    // 短篇：大纲一次性出全（节数合同 2-4 节），没有「跑道」概念；
+    // 滚动续纲每轮补 50 章，对短篇纯属破坏，禁止触发。
+    if (project.type === 'short') return;
 
     const runwayState = computeOutlineRunway(projectStore.sortedChapters, project.plotOutline || []);
     if (runwayState.runway >= OUTLINE_ROLL_RUNWAY_THRESHOLD) return;
@@ -1005,6 +1008,26 @@ export function useBatchWriter(): UseBatchWriterReturn {
       internalState.currentStrictness = lower;
       currentStrictness.value = lower;
     }
+  }
+
+  /**
+   * 短篇「写完整篇」（短故事一期）：scope 模式圈定全部现有章节，写完节拍表即停。
+   * scope 模式天然不建新章、不触发完结判断与滚动续纲，守恒/事实账本/判官
+   * 等质量防线与长篇同一执行器（runBatchChapter）生效。
+   * 短篇节数合同 2-4 节，建书时章节实体已随大纲建出。
+   */
+  async function startShortStoryWriting(batchConfig?: BatchConfig): Promise<void> {
+    const project = projectStore.currentProject;
+    if (!project) {
+      error.value = '请先选择一个项目';
+      return;
+    }
+    const chapterIds = projectStore.sortedChapters.map(chapter => chapter.id);
+    if (chapterIds.length === 0) {
+      error.value = '短篇还没有节蓝图：请先在开题中心生成短篇大纲并建书';
+      return;
+    }
+    await startBatchWriting(undefined, batchConfig, chapterIds);
   }
 
   /**
@@ -1516,6 +1539,7 @@ export function useBatchWriter(): UseBatchWriterReturn {
     config,
     latestReports,
     startBatchWriting,
+    startShortStoryWriting,
     pauseWriting,
     resumeWriting,
     stopWriting,

@@ -1,10 +1,24 @@
 import type { TopicDiscoveryProjectSeed } from './topic-discovery';
 import type { ErrorKind } from '../utils/ai-error-classify';
 
+/**
+ * 作品形态：'long' 长篇连载（缺省）| 'short' 短篇完结（番茄短故事口径）。
+ * 短篇复用卷章结构（1 卷 + 2~4 节，节即章），只在大纲生成、字数策略和
+ * UI 面板上分叉；合同/判官/事实账本等写作引擎不感知该字段。
+ */
+export type ProjectType = 'long' | 'short';
+
+/** 作品形态读取兜底：存量项目没有 type 字段，一律按长篇处理 */
+export function projectTypeOf(project: Pick<Project, 'type'> | null | undefined): ProjectType {
+  return project?.type === 'short' ? 'short' : 'long';
+}
+
 export interface Project {
   id: string;
   name: string;
   description: string;
+  /** 作品形态；存量项目缺省视为 'long'，读取侧统一走 `projectTypeOf` */
+  type?: ProjectType;
   genre: GenreTag[];
   wordCount: number;
   targetWordCount?: number; // 目标字数，来源于AI大纲

@@ -954,7 +954,7 @@ function toVolumePlans(outline: ExecutableOutline): GeneratedVolumePlan[] {
 
 export function mapExecutableOutlineToGeneratedOutline(
   outline: ExecutableOutline,
-  options?: { targetWordCountRange?: string },
+  options?: { targetWordCountRange?: string; storyType?: 'long' | 'short' },
 ): GeneratedOutline {
   return {
     id: `executable-${Date.now()}`,
@@ -996,7 +996,16 @@ export function mapExecutableOutlineToGeneratedOutline(
     chapters: toChapters(outline),
     characters: toCharacters(outline),
     foreshadows: toForeshadows(outline),
-    estimatedWordCount: toEstimatedWordCount(outline, options?.targetWordCountRange),
+    // 短篇不走 toEstimatedWordCount：parseWordCountRange 只认万级单位，
+    // "5000-2万字"的混合区间会被误判成两千万级，破坏 plannedWordCount。
+    // 短篇大纲的 storyScale 节数×每节字数就是确定性真源。
+    estimatedWordCount: options?.storyType === 'short'
+      ? Math.max(
+          1,
+          (outline.storyScale?.estimatedChapterCount || 3)
+            * (outline.storyScale?.averageWordsPerChapter || 4000),
+        )
+      : toEstimatedWordCount(outline, options?.targetWordCountRange),
     storyScale: toStoryScale(outline, options?.targetWordCountRange),
     // 透传启动包，供 useProjectCreator 落库到 metadata
     startupPack30: outline.startupPack30,

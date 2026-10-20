@@ -387,6 +387,22 @@ describe('buildTypesettingIssues 生产硬门禁', () => {
     ).toBe(true);
   });
 
+  it('跨段裸台词（提示语冒号在段尾、无引号台词在下一段）同样报告 high——r27 ch3 实测形态', () => {
+    // 2026-10-18 r27-S2-02：《耳后那颗痣》ch3 全章对话无引号，提示语+冒号后
+    // 台词被切到下一段，单段正则（BARE_DIALOGUE_PATTERN）测不到被切开的台词。
+    const issues = buildTypesettingIssues(
+      [
+        '她挨着儿子坐，伸手替孩子理了理耳后的短发，笑着对满桌宾客说：',
+        '你们看这孩子，耳朵后头这块记，跟他爸小时候长的一模一样。',
+        '满桌都笑，有人接话说像，太像了。她端着果盘的手停在桌角。她压低了声音开口：',
+        '我说的是他爸。你们不信，回头自己看去。',
+      ].join('\n\n')
+    );
+    expect(
+      issues.some(issue => issue.severity === 'high' && issue.description.includes('对话未使用中文引号'))
+    ).toBe(true);
+  });
+
   it('整章用单弯引号写对话时升格为双引号，不再误判为裸台词', () => {
     // smoke:storyflow:real 第 1 章回归：模型整章用 ‘…’ 写对话（成对可读），
     // 旧口径按「全章无引号」阻断并整章重写，白烧一轮真实请求。

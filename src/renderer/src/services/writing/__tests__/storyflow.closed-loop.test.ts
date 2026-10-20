@@ -33,6 +33,8 @@ import {
   inspectOutlineCompleteness,
   OUTLINE_COMPLETENESS_POLICY,
 } from '@/services/outline/validation/outlineCompleteness';
+import { inspectShortStoryOutline } from '@/services/outline/validation/short-story-completeness';
+import { buildShortStoryScale } from '@/services/outline/utils/short-story-scale';
 import { AVG_WORDS_PER_CHAPTER, parseWordCountRange } from '@/services/outline/utils';
 import { checkWordCountBounds, EDGE_OVERFLOW_TOLERANCE } from '@/services/writing/supplement';
 import { isPlaceholderChapterTitle } from '@/services/writing/chapterTitle';
@@ -52,6 +54,17 @@ const {
   outlinePath: OUTLINE_PATH,
   proseDir: PROSE_DIR,
 } = resolveStoryflowArtifactPaths();
+
+/**
+ * 作品形态开关（短故事一期）：MOLIU_STORYFLOW_STORY_TYPE=short 走短篇口径——
+ * 短篇大纲生成器 + 节数合同断言（2-4 节/角色≥2/伏笔≥1），其余持久化/判官断言同口径。
+ * 缺省 long：长篇断言与行为完全不变。
+ */
+const STORY_TYPE = (process.env.MOLIU_STORYFLOW_STORY_TYPE?.trim() || 'long') as 'long' | 'short';
+const IS_SHORT_STORY = STORY_TYPE === 'short';
+const SHORT_STORY_WORD_RANGE = process.env.MOLIU_STORYFLOW_WORD_RANGE?.trim() || '5000-2万字';
+const SHORT_STORY_PROMPT =
+  '中年月嫂进入高门大户照顾新生儿，孩子耳后的胎记让她怀疑这是自己十年前失散的孙子；她要查清身世真相，雇主家要守住体面，一层层揭开当年调包的旧事';
 
 /**
  * 测试总超时：默认按章数动态预算 = 章数 × 2 分钟 + 60 分钟固定开销（大纲生成 +
@@ -234,12 +247,15 @@ function writeClosedLoopArtifacts(
   const summary = {
     book: result.project.name,
     mode: 'storyflow-closed-loop',
+    storyType: result.storyType,
     status: 'complete',
     scenarioId: process.env.MOLIU_STORYFLOW_SCENARIO_ID || null,
     evaluationVersion: readerEvaluation.version,
     promptSource: promptContext.promptSource,
     promptChars: promptContext.prompt.length,
-    requestedChapterCount: envInt('MOLIU_CHAPTER_COUNT', DEFAULT_STORYFLOW_CHAPTER_COUNT),
+    requestedChapterCount: IS_SHORT_STORY
+      ? envInt('MOLIU_CHAPTER_COUNT', buildShortStoryScale(SHORT_STORY_WORD_RANGE).sectionCount)
+      : envInt('MOLIU_CHAPTER_COUNT', DEFAULT_STORYFLOW_CHAPTER_COUNT),
     phaseTimings: result.phaseTimings,
     completedChapters: result.postWritePersistence.writtenChapterCount,
     thisRunChapters: result.chapterRunResults.length,
@@ -345,31 +361,35 @@ describe.runIf(isRealAiEnabled())('storyflow 闭环（真实 AI）：大纲生�
     '开题中心生成大纲并应用，对生成的网文批量续写全部 accepted',
     async () => {
       const startedAt = Date.now();
-      const chapterCount = envInt('MOLIU_CHAPTER_COUNT', DEFAULT_STORYFLOW_CHAPTER_COUNT);
-      const targetWordCount = envInt('MOLIU_TARGET_WORDS', 3000);
-      const {
-        prompt,
-        source: promptSource,
-        wordCountRange: scenarioWordCountRange,
-      } = resolveStoryflowPrompt();
-      // 规模联动：大纲字数区间必须撑得起请求章数（按 AVG_WORDS_PER_CHAPTER=2500 折算），
+      // 短篇章数缺省 = 节数合同（字数区间→2-4 节）；长篇缺省 80 章不变
+      const chapterCount = IS_SHORT_STORY
+        ? envInt('MOLIU_CHAPTER_COUNT', buildShortStoryScale(SHORT_STORY_WORD_RANGE).sectionCount)
+        : envInt('MOLIU_CHAPTER_COUNT', DEFAULT_STORYFLOW_CHAPTER_COUNT);
+      const targetWordCount = envInt('MOLIU_TARGET_WORDS', IS_SHORT_STORY ? 4000 : 3000);
+      const { prompt, source: promptSource, wordCountRange: scenarioWordCountRange } = IS_SHORT_STORY
+        ? { prompt: SHORT_STORY_PROMPT, source: 'short-story-seed', wordCountRange: SHORT_STORY_WORD_RANGE }
+        : resolveStoryflowPrompt();
+      // 规模联动（仅长篇）：大纲字数区间必须撑得起请求章数（按 AVG_WORDS_PER_CHAPTER=2500 折算），
       // 否则大纲按小书规划（如 45 万字/180 章）、写作却要写 500 章，后半本没有大纲约束。
       // 默认 30万-60万 只够约 240 章；超过时按章数放大到对应百万级长篇区间再交给
       // buildWordCountBreakdown 统一换算卷数/每卷章数。场景矩阵与显式 MOLIU_STORYFLOW_WORD_RANGE
-      // 不做联动（它们对规模有独立要求）。
+      // 不做联动（它们对规模有独立要求）。短篇不做联动——节数合同由字数区间推导，
+      // 30万-60万 会被短篇侧钳到 3 万字上界，反而失真。
       const impliedWords = chapterCount * AVG_WORDS_PER_CHAPTER;
       const defaultRangeFits = parseWordCountRange('30万-60万') >= impliedWords;
-      const wordCountRange =
-        process.env.MOLIU_STORYFLOW_WORD_RANGE?.trim() ||
-        scenarioWordCountRange ||
-        (defaultRangeFits
-          ? '30万-60万'
-          : `${Math.floor((impliedWords * 0.95) / 10000)}万-${Math.ceil((impliedWords * 1.2) / 10000)}万`);
+      const wordCountRange = IS_SHORT_STORY
+        ? SHORT_STORY_WORD_RANGE
+        : process.env.MOLIU_STORYFLOW_WORD_RANGE?.trim() ||
+          scenarioWordCountRange ||
+          (defaultRangeFits
+            ? '30万-60万'
+            : `${Math.floor((impliedWords * 0.95) / 10000)}万-${Math.ceil((impliedWords * 1.2) / 10000)}万`);
       const result = await runStoryflowClosedLoop({
         prompt,
         wordCountRange,
         chapterCount,
         targetWordCount,
+        ...(IS_SHORT_STORY ? { storyType: 'short' as const } : {}),
       });
       const totalMs = Date.now() - startedAt;
 
@@ -381,41 +401,60 @@ describe.runIf(isRealAiEnabled())('storyflow 闭环（真实 AI）：大纲生�
 
       // ---------- ① 大纲生成断言 ----------
       expect(result.generatedOutline.title).toBeTruthy();
-      const outlineCompleteness = inspectOutlineCompleteness(result.executableOutline);
-      expect(outlineCompleteness.blockers).toEqual([]);
-      expect((result.generatedOutline.chapters ?? []).length).toBe(
-        OUTLINE_COMPLETENESS_POLICY.startupChapterCount
-      );
-      expect(result.executableOutline.startupPack30.openingHook).toBeTruthy();
-      // 开篇钩子不过长（质量门槛，与 topic-discovery real 冒烟一致）
-      expect(result.executableOutline.startupPack30.openingHook.length).toBeLessThanOrEqual(45);
+      if (IS_SHORT_STORY) {
+        // 短篇门禁：节数合同 + 反转/伏笔闭环（不走 50 章启动包门禁）
+        const shortCheck = inspectShortStoryOutline(result.executableOutline, chapterCount);
+        expect(shortCheck.blockers).toEqual([]);
+        expect(shortCheck.canApply).toBe(true);
+        expect((result.generatedOutline.chapters ?? []).length).toBe(chapterCount);
+        expect(result.executableOutline.startupPack30.openingHook).toBeTruthy();
+      } else {
+        const outlineCompleteness = inspectOutlineCompleteness(result.executableOutline);
+        expect(outlineCompleteness.blockers).toEqual([]);
+        expect((result.generatedOutline.chapters ?? []).length).toBe(
+          OUTLINE_COMPLETENESS_POLICY.startupChapterCount
+        );
+        expect(result.executableOutline.startupPack30.openingHook).toBeTruthy();
+        // 开篇钩子不过长（质量门槛，与 topic-discovery real 冒烟一致）
+        expect(result.executableOutline.startupPack30.openingHook.length).toBeLessThanOrEqual(45);
+      }
 
       // ---------- ② 应用大纲断言 ----------
       // plotOutline 含 act/subplot 等非章节节点；长跑超过启动包时还应包含滚动续写槽。
+      // 短篇只有 chapter 节点（跳过四幕/支线），节数=节数合同。
       const chapterNodes = result.project.plotOutline.filter(n => n.type === 'chapter');
       expect(chapterNodes.length).toBe(
         Math.max((result.generatedOutline.chapters ?? []).length, chapterCount)
       );
+      if (IS_SHORT_STORY) {
+        expect(result.project.plotOutline.every(n => n.type === 'chapter')).toBe(true);
+        expect(result.project.type).toBe('short');
+      }
+      // 短篇角色/伏笔下限：主角+对手 ≥2、反转伏笔 ≥1（长篇仍 10/10）
+      const minCharacters = IS_SHORT_STORY ? 2 : 10;
+      const minForeshadows = IS_SHORT_STORY ? 1 : 10;
       expect(result.project.characters.length).toBeGreaterThan(0);
-      expect(result.project.characters.length).toBeGreaterThanOrEqual(10);
-      expect(result.project.foreshadows.length).toBeGreaterThanOrEqual(10);
+      expect(result.project.characters.length).toBeGreaterThanOrEqual(minCharacters);
+      expect(result.project.foreshadows.length).toBeGreaterThanOrEqual(minForeshadows);
       expect(result.project.volumes.length).toBeGreaterThan(0);
       // 结构化节点透传：plotOutline 首章带 CBN
       expect(chapterNodes[0].CBN).toBeTruthy();
       // 建章数量 = 大纲章节数
       expect(result.createdChapterIds.length).toBe((result.generatedOutline.chapters ?? []).length);
-      const startupChapterCount = OUTLINE_COMPLETENESS_POLICY.startupChapterCount;
+      const expectedChapterCount = IS_SHORT_STORY
+        ? chapterCount
+        : OUTLINE_COMPLETENESS_POLICY.startupChapterCount;
       expect(result.projectStorageVerification).toMatchObject({
-        chapterCount: startupChapterCount,
-        plotChapterCount: startupChapterCount,
-        linkedPlotChapterCount: startupChapterCount,
-        structuredPlotChapterCount: startupChapterCount,
+        chapterCount: expectedChapterCount,
+        plotChapterCount: expectedChapterCount,
+        linkedPlotChapterCount: expectedChapterCount,
+        structuredPlotChapterCount: expectedChapterCount,
       });
-      expect(result.projectStorageVerification.characterCount).toBeGreaterThanOrEqual(10);
-      expect(result.projectStorageVerification.foreshadowCount).toBeGreaterThanOrEqual(10);
+      expect(result.projectStorageVerification.characterCount).toBeGreaterThanOrEqual(minCharacters);
+      expect(result.projectStorageVerification.foreshadowCount).toBeGreaterThanOrEqual(minForeshadows);
       expect(result.projectStorageVerification.volumeCount).toBeGreaterThan(0);
       // 建章必须把章纲描述写进 chapter.outline，只剩结构化节点块等于丢了整章章纲
-      expect(result.projectStorageVerification.chapterOutlineTextCount).toBe(startupChapterCount);
+      expect(result.projectStorageVerification.chapterOutlineTextCount).toBe(expectedChapterCount);
       // 大纲定位（题材/文风/读者/情绪）必须随项目落盘，否则续写端拿不到定位约束
       expect(result.projectStorageVerification.positioningPersisted).toBe(true);
 
