@@ -202,13 +202,16 @@ const ledger = collectForeshadowLedger(
 // 完本收束信号扫描（2026-09-13 增补，格式级）：末章正文的收束声明词命中数 +
 // 末段预览。命中为零 = 结尾缺终局画面（供 AI 结局书审 rubric 第 6 项对照，
 // 不单独定罪——ch200「崔相饮鸩」钩子收尾类问题的语义终审归 review-pack AI）
+// 词表补短篇/世情形态的同义收束表达（r26 实证：家庭伦理短篇的"翻篇/落了地"
+// 式定格收尾一个都命中不了——原词表全部来自长篇官场语料；只补同义形态，
+// 收束语义门槛不变）
 function collectClosureSignal(chapters) {
   const written = chapters.filter(c => c.hasContent).sort((a, b) => a.index - b.index);
   const last = written[written.length - 1];
   if (!last) return { closureSignals: 0, lastParagraphPreview: '' };
   const src = path.join(bookDir, `${String(last.index).padStart(3, '0')}.txt`);
   const text = fs.readFileSync(src, 'utf8');
-  const CLOSURE_RE = /尘埃落定|大结局|终章|终局|落幕|归处|归隐|新秩序|天下大定|全书完|结案|定局|善终|圆满|新朝|新篇|算平|功圆|勒石|铭功|立碑告成|沉淀的基石/gu;
+  const CLOSURE_RE = /尘埃落定|大结局|终章|终局|落幕|归处|归隐|新秩序|天下大定|全书完|结案|定局|善终|圆满|新朝|新篇|算平|功圆|勒石|铭功|立碑告成|沉淀的基石|翻篇|翻开了?新[的一]*页|崭新的一页|一页一[页张]?翻过|一[这]?页[^。]{0,20}合上|落了地|告一段落|划上(了|一)?个?句号|落下帷幕/gu;
   const signals = [...text.matchAll(CLOSURE_RE)].length;
   const paragraphs = text.split(/\n+/u).map(p => p.trim()).filter(Boolean);
   const lastParagraphPreview = (paragraphs[paragraphs.length - 1] ?? '').slice(0, 120);

@@ -59,6 +59,24 @@ describe('ending-audit 章节完整性', () => {
     assert.equal(m.integrity.writtenChapters, 2);
   });
 
+  test('收束信号：余韵式翻页收尾（一页一页翻过去）命中——r30 实证形态', t => {
+    // r30《耳后那颗痣》末章以「后来的几个月是一页一页翻过去的」宣告终局，
+    // 词表 r26 短篇扩容未覆盖该同义形态，成书收束信号被误判 0
+    const dir = makeBookDir(t, {
+      chapters: [
+        { index: 1, text: '甲'.repeat(500) },
+        {
+          index: 2,
+          text:
+            '证据对峙收场。'.repeat(20) +
+            '后来的几个月是一页一页翻过去的。鉴定的章盖了，卷宗立了，姓改回了他本来的姓。',
+        },
+      ],
+    });
+    const m = runAudit(dir);
+    assert.ok(m.closure.closureSignals >= 1, `closureSignals=${m.closure.closureSignals} 应≥1`);
+  });
+
   test('末章不足300字 → lastTruncated，complete=false', t => {
     const dir = makeBookDir(t, {
       chapters: [

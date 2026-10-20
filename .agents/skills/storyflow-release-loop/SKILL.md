@@ -87,6 +87,29 @@ MOLIU_RUN_SUFFIX 会被覆盖）。
 run_in_background 跑，期间做第 3 步的工具准备。规模联动规则见 auto-loop SKILL.md。
 geo-block 已知形态看 auto-loop「已知噪音」，长窗口杀批次→结论是换通道而非加退避。
 
+### 短篇口径（短故事一期，MOLIU_STORYFLOW_STORY_TYPE=short）
+
+同一闭环的并行口径，**长篇命令与行为完全不变**：
+
+```bash
+set MOLIU_STORYFLOW_STORY_TYPE=short&& set MOLIU_READER_JUDGE_PROVIDER_ID=<id>&& set MOLIU_STORYFLOW_RUN_SUFFIX=<tag>s&& set MOLIU_STORYFLOW_MATRIX_DIR=temp\storyflow-matrix-<tag>short&& node scripts/agent-storyflow-real-multi.mjs <id>
+```
+
+- **生成链路**：harness 路由到 ShortStoryOutlineGenerator（单步 JSON 大纲 + 节数合同，
+  5000-2万字 → 3 节）；建项目落 `type='short'`（plotOutline 无四幕/支线）；
+  每节字数走 `shortStoryWordTarget`（篇目标÷节数，末节上浮）；**滚动续纲不触发**
+  （节数合同一次性出全）。断言组换成：`inspectShortStoryOutline` 无 blocker、
+  节数=节数合同、角色≥2、伏笔≥1（长篇的 50 章/10 角色/10 伏笔断言不适用）。
+- **章数**：缺省=节数合同（2-4）；`MOLIU_CHAPTER_COUNT` 显式设置时不顶爆（超节数按合同截断）。
+- **summary.storyType** 落盘 `"short"`——triage/书审/foundings 台账按形态对口径，
+  跨轮收敛不要把短篇轮和长篇轮的读者分直接对比（caliber 口径同理）。
+- **后续步骤通用**：第 2 步 triage、第 3 步 assemble/book-precheck/ending-audit
+  （短篇对「伏笔回收+收束」反而更严）、第 4 步取证/通读/findings 台账全部照跑；
+  完本收束对短篇语义 = 全篇收束，末节即结局。
+- **回归分级等价**：短篇一轮=整篇全量（没有"20 章快速/100 章终验"的分级——
+  节数合同最多 4 节，任何回归直接重 roll 一轮即可）。超时预算：短篇大纲单次调用 +
+  2-4 节写作，默认章数×2min 预算已绰绰有余。
+
 ## 第 2 步：基建层 triage（确定性，不跳过）
 
 ```bash
