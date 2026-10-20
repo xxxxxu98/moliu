@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r27",
+  "book": "耳后那颗痣（短故事口径：3 节完结，GLM-5.3 正式版）",
+  "reviewedAt": "2026-10-18T02:20:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53e",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 2,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 89.3,
+      "mean": 87.6,
+      "median": 87.8,
+      "min": 86.3,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 0
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r27-S2-01",
+      "severity": "S2",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2],
+      "entity": "第2节成段重复",
+      "summary": "成段重复事故：书包/红领巾规矩整段复述两遍、「孩子跑出门鞋底磕两声脆响」连出两次——GLM-5.3 正式版三轮真实冒烟中两轮出现同类成段重复（53d 第1章开篇整段重复、53e 本章），系统性指向写作/改稿输出拼接层（WriterAgent revise_paragraphs 或末尾补字路径）的段落复制缺陷，非偶发",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "红领巾要折三折，压在书包最上层。……孩子跑出门去上学，鞋底在门厅磕出两声脆响。孩子跑出门，鞋底在门厅磕出两声脆响。"
+        }
+      ]
+    },
+    {
+      "id": "r27-S2-02",
+      "severity": "S2",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "第3节全章对话无引号",
+      "summary": "第3节全章对话去掉引号且以断行呈现（paraCv=1.0、116 个碎段），当众揭穿的高潮场面被形式稀释；本章写作期间日志有「整章扩写失败，改走末尾补字（AI 输出被长度上限截断 22.9 万字）」——复读循环触发补字路径后格式纪律丢失，嫌疑指向补字路径的输出未过引号规则",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "林曼握住她的手，握得很紧……桂芝姐，你来了。今天人多，你别拘束。宴完了我有话跟你说。"
+        }
+      ]
+    },
+    {
+      "id": "r27-S2-03",
+      "severity": "S2",
+      "class": "state.identity",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2, 3],
+      "entity": "赵秀芹年龄",
+      "summary": "证人赵秀芹年龄口径漂移：第2节外貌「六十来岁、头发花白」，第3节自述「我今年五十四」——间隔仅数日，损害取证人物可信度",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "六十来岁的女人，头发花白"
+        },
+        {
+          "chapter": 3,
+          "quote": "我今年五十四，饭碗砸了也不怕。"
+        }
+      ]
+    },
+    {
+      "id": "r27-S3-01",
+      "severity": "S3",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "blueprint",
+      "chapters": [1, 3],
+      "entity": "CBN 终止符（repair 路径缺口）",
+      "summary": "两节 CBN 无终止符收尾——定向修复路径直接采用模型的 ExecutableOutline 输出、未经 normalize 的 withSentenceEnding 归一化（expand 路径已修，repair 路径漏了）；另 hookText 出现「。」占位句号穿透（模型用孤立句号填充字段）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "CBN: 周桂芝的指尖悬在男孩耳后，还没敢碰那颗痣 (未以终止符收尾)"
+        }
+      ]
+    },
+    {
+      "id": "r27-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "赵秀芹电话断线",
+      "summary": "关键证人电话中途被掐断（「再拨过去，只余一句冰冷的女声」）至章末无回收、亦未现身生日宴作证——强钩抛出未接；完结短篇口径下按悬念断线记 S3",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "电话那头忽然咔了一声，人声断了。再拨过去，只余一句冰冷的女声说着无法接通。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r25",
+  "book": "胎记不说谎（短故事口径：3 节完结）",
+  "reviewedAt": "2026-10-17T22:40:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm7",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3-flash",
+    "writerModel": "glm-5.3-flash",
+    "reviewerModel": "glm-5.3-flash",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 3,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 87.6,
+      "mean": 80.1,
+      "median": 85.4,
+      "min": 66,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 1,
+      "closureSignals": 2
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r25-S1-01",
+      "severity": "S1",
+      "class": "time.sequence",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 3],
+      "entity": "小少爷/陈秀兰女儿",
+      "summary": "调包时间线断裂：被调包的活婴是十年前女儿所生，眼前的孩子却是出生约二十天的早产儿，两者不可能是同一人；第3章 DNA 却确认孩子是女儿亲生骨肉——核心认亲逻辑链物理上不成立，且女儿十年间再孕零交代",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "十年前，她给「夭折」的外孙擦身子的时候，也见过一模一样的胎记。"
+        },
+        {
+          "chapter": 3,
+          "quote": "三月初七那个夜里，产房外头那个女人大出血，孩子生下来活得好好的。……我就换了两件襁褓，抱出去的时候，那孩子连眼睛都没睁。"
+        },
+        {
+          "chapter": 3,
+          "quote": "孩子与林振邦父子之间，血亲成立；与苏婉之间，那一栏空着……母系那一份，是她偷偷加做的。"
+        }
+      ],
+      "replayCase": "r25-S1-01"
+    },
+    {
+      "id": "r25-S2-01",
+      "severity": "S2",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 3],
+      "entity": "婉柔妇产/林氏私立诊所",
+      "summary": "苏婉口述「婉柔妇产、主刀是熟人」与书房出生证明「林氏私立诊所」的有意矛盾（第1章埋）只在第3章以「嫁妆箱底假凭证」间接回收出生文件，产妇口供与假文件的口径差全程未点破，细读悬空",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "「婉柔妇产，主刀是我妈托的老熟人，怎么啦？」……心里却记下一笔，出生证上盖的章，跟产妇亲口说的医院，对不上。"
+        },
+        {
+          "chapter": 3,
+          "quote": "嫁妆箱底层那份出生文件，别信，那是她替人补的假凭证。"
+        }
+      ]
+    },
+    {
+      "id": "r25-S2-02",
+      "severity": "S2",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [2, 3],
+      "entity": "周金凤",
+      "summary": "周金凤知晓陈秀兰「丢过孩子」的信息来源零交代（履历是编造且托人对过细节），第2章又写「她当年在老家见过周金凤的耳朵、去年腊月村口集市」——两个素不相识者的历史交集凭空出现，反派的知情链断裂",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "丢了孩子。这三个字，她从没跟林家任何人提过。中介那边报的履历上写的是「儿女已成家」，是编的……这个女人知道。"
+        },
+        {
+          "chapter": 2,
+          "quote": "她当年在老家见过周金凤的耳朵，去年腊月在村口，隔着人头攒动的集市……"
+        }
+      ]
+    },
+    {
+      "id": "r25-S3-01",
+      "severity": "S3",
+      "class": "continuity.boundary",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2],
+      "entity": "陈秀兰",
+      "summary": "第2节开篇以苏婉「闻言点头」起笔承接上章，缺场景重锚定与主语交代（谁提议、什么场合），单独进入本章的读者需回翻上文",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "苏婉正低头回手机上的信息……闻言点头：「行啊，我这就让司机备车。」"
+        }
+      ]
+    },
+    {
+      "id": "r25-S3-02",
+      "severity": "S3",
+      "class": "structure.offscreen",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "周金凤",
+      "summary": "周金凤从「十年前的字体谁不会模仿」的顽抗到供认无攻防过渡（读者评审 conflict 同点）；另「孩子与林振邦父子之间」的「父子」措辞突兀（林振邦与孩子是祖孙，若指隐形的儿子则该角色全程未登场），并入本条措辞口径",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "「十年前的字体，谁不会模仿！」周金凤一步跨过来，伸手就要去够那册档案。"
+        },
+        {
+          "chapter": 3,
+          "quote": "亲子关系支持率一栏写得很清楚，孩子与林振邦父子之间，血亲成立。"
+        }
+      ]
+    },
+    {
+      "id": "r25-S4-01",
+      "severity": "S4",
+      "class": "ending.closure",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "伏笔：周金凤哺乳时盯耳后",
+      "summary": "唯一未回收（buried）伏笔「周金凤见陈秀兰哺乳时死死盯着孩子耳后」在第3章供词中被间接覆盖（调包者怕人看耳朵），但无直接证据句被判官认定——建议大纲给反转伏笔的 payoff 配可指认的证据动作",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "上头的人要一个健康的孩子，那头偏偏又死了一个。我就换了两件襁褓。"
+        }
+      ]
+    }
+  ]
+}

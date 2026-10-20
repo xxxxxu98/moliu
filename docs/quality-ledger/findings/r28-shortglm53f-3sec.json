@@ -1,0 +1,157 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r28",
+  "book": "耳后那颗痣（短故事口径：3 节完结，GLM-5.3 正式版，r27 修复回归轮）",
+  "reviewedAt": "2026-10-18T13:30:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53f",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 81.3,
+      "mean": 87.8,
+      "median": 87.2,
+      "min": 87.0,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r28-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "陈明远空降与十年断联动机",
+      "summary": "大纲层前提缺陷流进终稿：陈明远满月宴当天无触发因素空降现身（机械降神），十年装死不与母亲联系的动机仅『债一笔勾销』一句带过——大纲评委 high 与读者裁判 medium 双处点名，属可信度折扣而非事实矛盾",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“都是我做的局。”陈明远转身面向满厅宾客……“十年前我没病死，死亡记录是改出来的……只要我死一回，改名换姓，债就一笔勾销。”"
+        }
+      ]
+    },
+    {
+      "id": "r28-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 2],
+      "entity": "陈桂香受雇于顾家的巧合",
+      "summary": "前提层逻辑洞（大纲评委 high『引狼入室』+大纲自洽提醒 knowledge-chain 同源）：周妈一眼认出陈桂香说明顾家深知其底细，却放任她做新生儿贴身月嫂——顾家自保本能与雇佣巧合无任何来源交代，全文未回收",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "可这老太太看她的第一眼，为什么像是认识她很多年？"
+        },
+        {
+          "chapter": 2,
+          "quote": "你知道我最怕你什么？不怕你拍照片，不怕你问。我怕你跟那孩子一样犟。"
+        }
+      ]
+    },
+    {
+      "id": "r28-S3-03",
+      "severity": "S3",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 3],
+      "entity": "同一物证『月牙胎记/痣』命名混用",
+      "summary": "书名与 ch1 确立的关键物证叫『痣/月牙形的胎记』，ch3 出现『那颗痣』『月牙痣』『耳后挂着月亮』三种叫法指同一物证——读者可辨识同一对象，不构成事实矛盾（位置/形状描述一致），但标题-正文物证名不统一（大纲评委 medium 点名：标题为痣、正文推动情节的均为月牙胎记）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "一枚月牙形的胎记，浅褐色，边缘弯出一道细弧，正安安静静躺在那里。"
+        },
+        {
+          "chapter": 3,
+          "quote": "“他的耳后没有那颗痣，倒是老二，随了咱们家。”"
+        }
+      ]
+    },
+    {
+      "id": "r28-S3-04",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2, 3],
+      "entity": "棉签/纱布 DNA 比对线索悬空",
+      "summary": "第2节郑重写出『棉签+纱布寄去城里做比对』的取证动作，第3节认亲全程靠当事人自述与物证，比对结果再未出现——科学取证线索抛出未接（读者 readability low 点名）",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "中午她借倒垃圾的空当出了趟门，把袜筒里拆出来的那支棉签和一根孩子蹭过的小纱布，用牛皮纸裹了，一并交了快递寄去城里做比对。"
+        }
+      ]
+    },
+    {
+      "id": "r28-S3-05",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "主使老爷子零出场对峙",
+      "summary": "全书最强压迫源（老爷子）全程未露面对峙，翻案清算仅靠周妈口头承诺『说到轮椅上那位』+警方带走——空轮椅意象留白，爽点清算打折（读者 medium 点名；完结短篇口径记 S3 不阻断）",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "老爷子的轮椅自始至终没人来推，空荡荡地摆在主位后头，薄毯滑了半边下来。"
+        }
+      ]
+    },
+    {
+      "id": "r28-S4-01",
+      "severity": "S4",
+      "class": "ending.closure",
+      "status": "final",
+      "rootLayer": "infra",
+      "chapters": [1, 3],
+      "entity": "伏笔回收确定性检测语义盲区",
+      "summary": "伏笔『周妈托盘一晃眼神像死人』确定性 2-gram 检测判 unresolved（ending-audit mainUnresolved=1），逐节通读核实第3节周妈跪认+『那晚我叫你别查，是想给你留条活路』已语义回收——gates.ending.mainUnresolved 按通读证据记 0；检测器对无词面回显的语义回收有盲区，建议下轮给回收判定加语义复核通道",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“桂香姐。那晚我叫你别查，是想给你留条活路，也给我自己留一条。现在好了，都不用留了。”"
+        }
+      ]
+    },
+    {
+      "id": "r28-S4-02",
+      "severity": "S4",
+      "class": "state.title",
+      "status": "caught",
+      "rootLayer": "extraction",
+      "chapters": [2],
+      "entity": "家政辞退误登去职族",
+      "summary": "月嫂被辞退（『结账，连夜走人』）被 FactExtractor 登成命运族去职终态并进终局追踪，fate-adjudicate 裁决 ledger-error（0.98）：辞退非不可逆终局。无终稿伤害（第3节以贺客身份进场合法，未触发禁区误拦），但提取合同去职族对家政/雇佣辞退的口径需在契约里明确豁免",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "老爷子说了，这种人不能留。结账，连夜走人。"
+        }
+      ]
+    }
+  ],
+  "notes": "r27 三条 S2 修复全部验证通过：成段重复零复发（dedupProse R1/R2）、全章丢引号零复发（paraCv 0.53-0.71 健康、引号预检 0 红）、年龄漂移零复发（契约15点名后无年龄类漂移）。大纲读者分 81.3 来自 trace 同口径重判（生成轮评委死于空响应+NaN，storyflow.reader-outline-rejudge 重放原始 prompt 三Retry 首发命中；reeval 工具的 plotOutline JSON 转储喂评口径无效不计）。未达线根因：短篇分支未接大纲读者判官闭环（长篇有：分<85 驱动修复轮），大纲层前提缺陷（S3-01/02/05 同源）无人拦截直接流进终稿。读者章分口径=生成轮 shadow 自评；离线补测 ch3=62.1（说明书式自白重锤）记为方差观察不入 gates——单样本双评 25 分差揭示自评乐观偏差，终验轮建议换独立裁判模型。"
+}

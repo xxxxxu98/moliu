@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r37",
+  "book": "耳后的月牙（短故事口径：3 节完结，GLM-5.3，回收分布铁律第二跑）",
+  "reviewedAt": "2026-10-19T11:20:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53x",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 88.1,
+      "mean": 87.6,
+      "median": 87.4,
+      "min": 86.9,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 1,
+      "closureSignals": 2
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r37-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 3],
+      "entity": "老太太知情伏笔半挖不填（受雇巧合族第 6 例）",
+      "summary": "大纲伏笔 fs-5 的 payoff 被写成纯心理注脚（『心虚与傲慢并存』，无当众可指认动作）：第1章正文把 setup 落实（『从面试那天老太太翻她档案盯着籍贯那一眼算起？』），第3章认罪只交代调包动机（沈家三代单传/八万买命），至终局未回答『早知底细为何留人』——确定性伏笔台账判 main 级未回收（唯一内容阻断）。读者大纲评审 medium 点名同源（核心巧合未闭环）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "从今天看见那个耳后特写算起，还是从更早、从面试那天老太太翻她档案盯着籍贯那一眼算起？她记不清了。"
+        }
+      ]
+    },
+    {
+      "id": "r37-S3-02",
+      "severity": "S3",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1, 3],
+      "entity": "正文夹英文词",
+      "summary": "读者 readability low×2：『squeaky 的一声轻响』『消毒水混着别人家 soap 的味』——中文叙述里嵌英文拟声词/单词，语感瑕疵（模型残留）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "她把漂在水上的小鸭子捏了一下， squeaky 的一声轻响。"
+        },
+        {
+          "chapter": 3,
+          "quote": "他头上有味，消毒水混着别人家soap的味，不是咱们家的。"
+        }
+      ]
+    },
+    {
+      "id": "r37-S4-01",
+      "severity": "S4",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2, 3],
+      "entity": "关键突破顺滑与小何到场巧合",
+      "summary": "读者 medium×2：保险柜密码三试即开（第三组恰是孙辈生辰改口日）、小何护士被一问即溃且寿宴携证到场缺乏通知机制铺垫（终稿以『不逼你出面，但总有一天要你开口』的邀约半接——到场方式仍未交代）；003 叙述墙占比 27% 偏重",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "第三组，老太太孙辈的生辰，孩子被改口成市妇产那天，柜门咔哒一声开了。"
+        }
+      ]
+    }
+  ],
+  "notes": "读者四门禁全过（88.1/87.6/87.4/86.9，弃读 0）——6c 回收分布铁律第二跑：ch3=88.5 首次成为全书最佳章（DNA 确认移至第2节兑现、末节专司摊牌），末段概叙族连续两轮未复发。S1=0（连续 9 轮）S2=0（连续 4 轮）。首述一致持续生效（字条/回执/八万跨章逐字吻合）。唯一内容阻断=fs-5 知情伏笔 payoff 纯心理注脚（大纲层违反规则10精神但 foreshadow-evidence 仅警告级未拦）——修复：规则10明文禁止心理注脚型 payoff。收束信号 2、完整、fate 0、预检 0 红。"
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r30",
+  "book": "耳后那颗痣（短故事口径：3 节完结，GLM-5.3，节奏分布铁律轮）",
+  "reviewedAt": "2026-10-19T02:30:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53h",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 86.6,
+      "mean": 86.1,
+      "median": 86.1,
+      "min": 85.8,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 0
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r30-S3-01",
+      "severity": "S3",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "blueprint",
+      "chapters": [3],
+      "entity": "bp-regen 丢短篇合同两件",
+      "summary": "第3章履约失败两次触发蓝图再生，长篇滚动续纲 prompt 的再生稿：①末节『收束定格句』mustCover 被长篇词表『本卷落地收束』顶掉→成书末章收束信号 0（余韵式收尾实为完整叙述性终局，词表不认是次因）②CBN『花园火光刚熄，陈秀兰攥着编号照片下楼』无终止符（precheck 钩子链报残句）。修复：applyShortStoryContract 再生时保真合同+词表补余韵形态",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "【必须覆盖】晨间摊牌后周慧茹被警方带走，数月后孩子姓归陈家、仍认林家干亲，陈秀兰离宅，本卷落地收束"
+        }
+      ]
+    },
+    {
+      "id": "r30-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1],
+      "entity": "陈秀兰受雇渠道巧合（第三轮同型）",
+      "summary": "受雇巧合连续第三轮出现（r28/r29/r30 同型，读者大纲评审 medium + 大纲 knowledge-chain 提醒同源）：她知道孙子被抱错，进藏孙子的豪宅当月嫂的渠道全文无来源交代。规则8已加来源要求但模型两轮未执行——开题 premise 模板（月嫂+胎记+豪门种子）的结构性产物，S3 不阻断，记录供题材侧观察",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "她进这座宅子第五天，规矩学得比谁都快"
+        }
+      ]
+    },
+    {
+      "id": "r30-S3-03",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "结局数月摘要式压缩",
+      "summary": "读者 pacing medium：对峙认亲后『后来的几个月是一页一页翻过的』摘要交代——较 r28/r29 的 48 小时速胜已实质改善（对峙分两回合、鉴定跨日执行），残余为高潮后的回味段偏薄，属观感级",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "后来的几个月是一页一页翻过去的。鉴定的章盖了，卷宗立了，姓改回了他本来的姓，户口本上那一栏换了名字"
+        }
+      ]
+    },
+    {
+      "id": "r30-S4-01",
+      "severity": "S4",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2],
+      "entity": "取证三巧合与呛奶复演",
+      "summary": "读者 low/medium 各一处：老护工恰好当班、铁柜恰好半开、记录恰好翻开三巧合叠加（题材惯例容忍内）；两次呛奶急救流程复述（第二读者可预判，可解读为招牌动作）。均为打磨级",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "十分钟后，她站在护士站铁柜前，隔着半开的柜门，用手机对着那本翻开的交接记录，拍了两张。"
+        }
+      ]
+    }
+  ],
+  "notes": "四项读者门禁全过（86.6/86.1/86.1/85.8，弃读 0，首过率 100%——三轮最佳）；S1/S2 双零；伏笔 4/4 全回收；翻案两回合结构（证据→反扑→认罪）与中节翻包反杀爽点均按 r29 新铁律执行——节奏修复实证生效。唯一数据阻断=完本收束信号 0：终稿实为完整余韵式收束（数月后全线索交代+告别场景、无新钩），信号 0 的成因=bp-regen 丢定格句合同（主）+收束词表不认余韵翻页形态（次），两处均已修复。gates.ending.closureSignals 如实记 0（判定按数据计算）。triage 的『找了两个月』跨度失实引中间稿观察，终稿无此句；『这一年』为文中自我修正修辞拍（这一年，不，这一个月）。"
+}

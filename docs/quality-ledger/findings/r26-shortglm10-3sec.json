@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r26",
+  "book": "胎记（短故事口径：3 节完结）",
+  "reviewedAt": "2026-10-17T23:55:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm10",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3-flash",
+    "writerModel": "glm-5.3-flash",
+    "reviewerModel": "glm-5.3-flash",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 89,
+      "mean": 88.6,
+      "median": 88.9,
+      "min": 86.8,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 0
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r26-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "来苏水线索",
+      "summary": "苏晚当众抛出「拽我的人手上有来苏水味」的十年前拦验尸线索，随后何佩云认罪供出「表妹在产科」——线索实际由供词隐式回应，但两者之间的推理链（来苏水→产科人员）无一句明说，细读者需自行拼合",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "拽我的人手上有一股来苏水的味儿，我在产科闻过那个味"
+        },
+        {
+          "chapter": 3,
+          "quote": "那年我死产。表妹在产科。孩子生下来，我抱走了。"
+        }
+      ]
+    },
+    {
+      "id": "r26-S3-02",
+      "severity": "S3",
+      "class": "time.sequence",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1, 3],
+      "entity": "百日宴/月子期",
+      "summary": "百日宴（孩子约百天）与月嫂「四十天合同期还剩三天」（ch2 尾）可在「月嫂为后雇、入职时孩子约六十天」的设定下自洽，但正文未明说入职时孩子日龄，细读可察觉口径悬空",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "四十天不到，你走，这四十天的钱我也照付"
+        },
+        {
+          "chapter": 3,
+          "quote": "她的四十天月子期，还剩三天……百日宴请柬印好了"
+        }
+      ]
+    },
+    {
+      "id": "r26-S3-03",
+      "severity": "S3",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "第3节叙述密度",
+      "summary": "第 3 节叙述段墙占比 27%（中位 84），高潮摊牌后进入较长叙述段；读者评审同点「高潮链压缩在一章内」，与大纲层 CPNs 密度约束的残余表现一致",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "掀开胎记→举回执→上楼开锁→沈念认亲→何佩云认罪→沈砚清立规矩→留存储卡→留人吃饭，一整条高潮链全部压缩在一章内完成。"
+        }
+      ]
+    },
+    {
+      "id": "r26-S4-01",
+      "severity": "S4",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 2],
+      "entity": "月嫂选择口径",
+      "summary": "大纲层双口径（沈老太太「我挑了三家才挑中」vs 苏晚「第一眼认出、故意选中」）在正文中未点破调和，可并存解释（婆婆筛选、儿媳推动）——已在 outlineWarnings 落盘的 major 自洽提醒，供后续轮正文补救",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "我在中介档案上把籍贯和紧急联系人全留了空白，就是不想留任何绳子拴到过去"
+        }
+      ]
+    }
+  ]
+}

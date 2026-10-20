@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r35",
+  "book": "耳后那颗痣（短故事口径：3 节完结，GLM-5.3，白名单不降级修复轮）",
+  "reviewedAt": "2026-10-19T04:30:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53t",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 87.6,
+      "mean": 82.8,
+      "median": 85.4,
+      "min": 77.1,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r35-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "末段流程概叙与程序提速",
+      "summary": "读者 pacing 55/endingPull 40：两回合翻案结构本身执行到位（调解一反咬『勒索+档案室监控』质疑→顾明玉当众倒戈→调解二 DNA 宣判→认罪，全为当场场面），但情绪高潮后用一段『后面的事，是几个月的流程』概叙数月司法流程，且报警当天出警、当场启动鉴定——与 r32-m 概要蒙太奇同族（本次仅限高潮后尾声段，程度轻于 r32）。末节回收过载（5 伏笔+翻案+定格句压一节）是共同结构性根因",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "后面的事，是几个月的流程。立案、批捕、开庭，张美凤到案后交代了当年调包的全过程……顾家的律师团换了两拨，最后换来的是一份谁都翻不了的判决。"
+        }
+      ]
+    },
+    {
+      "id": "r35-S3-02",
+      "severity": "S3",
+      "class": "time.sequence",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1, 3],
+      "entity": "月龄与照护形态软错位",
+      "summary": "大纲 timeline 提醒流进终稿：孩子设定『一年前』出生（ch3『孩子已经一岁多』），但 ch1 照护形态按新生儿月嫂写（凌晨三点温奶瓶、月嫂服务、顾明玉『月子里落下的毛病』口吻偏近）——一年前生产与月嫂式照护的口径软错位，细读可察觉（读者评审未扣分）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "奶是温好的，三十七度，滴在手腕上不烫。"
+        },
+        {
+          "chapter": 3,
+          "quote": "孩子已经一岁多，穿着小棉袄，在怀里扭来扭去"
+        }
+      ]
+    },
+    {
+      "id": "r35-S4-01",
+      "severity": "S4",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2, 3],
+      "entity": "取证三顺与反派败落顺滑",
+      "summary": "读者 medium/low 各一处：档案室恰无人、门恰未锁、涂改『2』字恰露半截（连续巧合削弱危机感）；顾承宗从死硬到调解二一句『对不起』缺中间挣扎层次",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "档案室里没人，一排一排的铁柜顶着天花板。"
+        }
+      ]
+    },
+    {
+      "id": "r35-S4-02",
+      "severity": "S4",
+      "class": "ending.closure",
+      "status": "final",
+      "rootLayer": "infra",
+      "chapters": [1, 3],
+      "entity": "『海外出生』谎言回收检测盲区",
+      "summary": "确定性 foreshadow-evidence 判『海外出生口径矛盾』未回收（2-gram 共现不足），终稿 ch3 顾明玉当众揭穿『他在新加坡出生是假的』实为语义回收在文——检测器对语义型回收盲区第三例（r28 周妈托盘/r33 全名/本例），建议纳入下轮检测器增强清单",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“我来说。”她把手放在桌面上，手指绷得直直的，“孩子不是我生的。他在新加坡出生是假的，出生证明是我父亲让人办的。”"
+        }
+      ]
+    }
+  ],
+  "notes": "r34 白名单不降级修复后本轮无白名单拒章；首述一致规则生效实证：A7/B8 编号链 ch2 取证与 ch3 法医宣读逐字一致、三张照片证据链跨章无改写。S1/S2=0（连续 7 轮 S1=0）。读者均/中位未达线（82.8/85.4）由 ch3=77.1 拖累——末节过载→尾声概叙的结构族（r32-m/r35-t 两例），修复方向=开题 prompt 回收分布要求（至少一条主伏笔倒数第二节提前回收+末节 mustCover≤4）。"
+}

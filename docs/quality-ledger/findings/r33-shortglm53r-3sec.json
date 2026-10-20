@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r33",
+  "book": "耳后的月牙（短故事口径：3 节完结，GLM-5.3，判官适配修复后第二跑）",
+  "reviewedAt": "2026-10-19T02:50:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53r",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 85.1,
+      "mean": 88.0,
+      "median": 87.5,
+      "min": 87.2,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r33-S2-01",
+      "severity": "S2",
+      "class": "continuity.boundary",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1, 3],
+      "entity": "血型证据来源跨章矛盾",
+      "summary": "核心证据的血型来源前后互斥：第1章旁白实写她收拾书房时『瞥见产检档案』并亲看血型栏两行数字比对；第3章问询室她当庭陈述『产检档案我没看过』、血型是林先生走廊打电话时听来的——翻案作证场景把首述的取证来源改写（疑似为洗『私窥医疗档案』的合法性），连读读者会察觉取证链自我否定。窗口评委 high 点名+通读核实",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "回程的车上她闭着眼假寐，脑子里过的却是上户第二天她收拾书房时瞥见的那份产检档案……那上面的血型栏，她当时多看了一眼。"
+        },
+        {
+          "chapter": 3,
+          "quote": "“产检档案我没看过。是孩子闹黄疸那晚，林先生在医院走廊打电话，跟那头吵，说孩子血型随他，随不了别人。我在旁边冲奶粉，听见的。”"
+        }
+      ]
+    },
+    {
+      "id": "r33-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "茶馆情节双重复述",
+      "summary": "读者 pacing medium：第2章已完整演出茶馆取证，第3章先用旁白重述一遍、再让主角对着录音笔逐句复述一遍——信息零增量拖慢审讯段节奏（评审段情绪靠重复支撑）",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "隔壁在放录音……她还说起了茶馆那天。“第二天早上九点，火车站边上那家茶馆，靠窗第二张桌，我手机扣在桌面上，录了整整一场。”"
+        }
+      ]
+    },
+    {
+      "id": "r33-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1, 3],
+      "entity": "全名来源机制半悬",
+      "summary": "伏笔『林太太脱口叫出全名』（确定性 2-gram 判 unresolved）：第3章镜像段+『原来她进门那天，对面也在怕』回答了「为什么防她」，但中介资料只有姓——周曼从何得知『陈秀兰』三字无来源交代。主判定按语义回收记 mainUnresolved=0，来源细节留洞",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "中介给林家的资料，她亲眼见过，那页纸上只有一个“陈阿姨，姓陈”。她的全名，这屋里的女人从来不该知道。"
+        },
+        {
+          "chapter": 3,
+          "quote": "头一晚她进门换鞋，一抬眼，镜子里正撞上楼上的目光……现在想，那是从第一天起就在防她。"
+        }
+      ]
+    },
+    {
+      "id": "r33-S3-03",
+      "severity": "S3",
+      "class": "time.sequence",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1],
+      "entity": "首章时间线跳跃与前情压缩",
+      "summary": "读者 medium：章题『上户第一夜』但中段直跳『今天是第五天』，中间数日一笔带过缺过渡；儿子儿媳双亡+头七+两场白事压在一句话里，重大前情理解成本偏高（弱化本可更足的泪点铺垫）",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "儿子儿媳的头七还没过，家里又添了一场丧事。两场白事挤在一个月里办完，白布还没拆干净，她就出来接单了。"
+        }
+      ]
+    }
+  ],
+  "notes": "里程碑轮：判官适配修复后第二次实战，读者四门禁全过（85.1/88.0/87.5/87.2，为 r30 后首次）且受雇巧合四轮 S3 首次被模型主动解决（ch3 明写翻出生名单+托三家家政挂简历自投罗网式进场——规则8最终生效）。伏笔 3/4 确定性回收+1 语义回收；收束信号 1（『这一场噩梦，到这里，终于落了地』）；S1=0。唯一 S2=翻案作证场景改写首述取证来源（写作层复述一致性缺口）——修复方向：写作侧不变量加『复述既有事件必须与首述细节一致（来源/时间/人称）』；判官侧来源一致性检查属 reviewer schema 变更待用户拍板。S2-01 证据来源矛盾的窗口评委 evidence 与终稿逐字核对一致。"
+}

@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r32",
+  "book": "耳后的月牙印（短故事口径：3 节完结，GLM-5.3，判官适配修复后首跑；j/k/l 三次大纲未过审后第 4 roll）",
+  "reviewedAt": "2026-10-18T23:50:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53m",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 86.9,
+      "mean": 81.3,
+      "median": 87.4,
+      "min": 68.7,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 2
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r32-S2-01",
+      "severity": "S2",
+      "class": "state.identity",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "林蔓身份关系无法重建",
+      "summary": "读者 high 双处+通读核实：林蔓被立为周秀兰儿媳（周阳之妻、孩子被报死产），却又自述『我给他洗了十年澡』（沈家内抚养者）——既是被夺子的生母又是沈家抚养人，两重身份无任何交代；且她既持有自己床位的产房手环（证实亲儿被换走），而念安又被当众确认带周家胎记——念安到底是谁的孩子全书无法重建，35-55 岁目标读者会在此卡壳。大纲 knowledge-chain 提醒（手环知情链悬空）已预警但非 blocking，流进终稿",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“我的床位，我的名字。”林蔓说，“当年他们告诉我死产，连孩子都不让我看。可这手环上的编号，我后来偷偷对着出院单查过，是我那张床的。”"
+        },
+        {
+          "chapter": 3,
+          "quote": "她抬起头，眼睛红着，却直直看住周秀兰：“你那天说沈念安耳后有胎记。我给他洗了十年澡，我知道他有。你儿子也有？”"
+        }
+      ]
+    },
+    {
+      "id": "r32-S2-02",
+      "severity": "S2",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "林蔓亲子下落承诺不兑现",
+      "summary": "读者 window high：第3节立起核心追问『我不知道他们抱走了谁的孩子，又把我的孩子抱去了哪。这张纸我藏了十年』——此后调解、认亲、扫墓到结尾对该问题零回应（念安若即其子则问题自消，但与前条身份混乱互为死结）。上文体承诺不兑现，读者会有被背刺感",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "她的手在袖子里抖，“我不知道他们抱走了谁的孩子，又把我的孩子抱去了哪。这张纸我藏了十年，藏到我自己都快信了是我记错。”"
+        }
+      ]
+    },
+    {
+      "id": "r32-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "高潮概要蒙太奇",
+      "summary": "读者 pacing 32/high：立案、律师反扑、三方举证、鉴定、认罪、认亲、扫墓全部压进一章且以『后面的事，快得像下坡的车』式概要叙述跳过——r29 新铁律（关键事件必有当场场面、翻案分两回合）本轮被模型无视；反派零过程崩塌。情绪兑现本身扎实（『两万块』『奶奶』）但结构透支",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "后面的事，快得像下坡的车。"
+        }
+      ]
+    },
+    {
+      "id": "r32-S3-02",
+      "severity": "S3",
+      "class": "time.sequence",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "『满月后』口径残留",
+      "summary": "大纲自洽提醒已预警（满月收尾与十岁孩子设定冲突）并流进终稿：念安是十岁儿童（背书包），结尾却写『满月后的一个周末，医院大门外』——满月礼用语错位，读者需自行脑补为『事发满一个月后』",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "满月后的一个周末，医院大门外人很多。念安穿着新外套，背着小书包，左手牵着林秀兰，右手牵着林蔓，一步一步走下台阶。"
+        }
+      ]
+    },
+    {
+      "id": "r32-S4-01",
+      "severity": "S4",
+      "class": "state.identity",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "林秀兰/周秀兰名字一字之差",
+      "summary": "读者 readability low：新角色林秀兰（旧部下）与主角周秀兰仅一字之差且无铺垫登场，同段并现（左手牵着林秀兰，右手牵着林蔓），plain 档读者易混淆",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "左手牵着林秀兰，右手牵着林蔓，一步一步走下台阶。"
+        }
+      ]
+    }
+  ],
+  "notes": "判官适配层拆包修复后的首跑：大纲 86.9≥85（生成期闭环本轮未见降级警告）。但第3章执行崩塌（68.7/pacing 32）拖垮均值 81.3——roll 级回退，非机制回退：r28-r31 已验证的防线（引号/重复/收束/伏笔全回收/closureSignals 2）本轮全部保持。r32 序列：j=通道 4 连空响应、k/l=自洽核查正确拦截时间线/知情链硬伤（fail-closed 语义工作正常）、m=过审但 ch3 崩。S2-01 的根因（大纲 knowledge-chain 提醒非 blocking 放行）与 S2-02（写作层立问不答）分别归因 outline/writer。本轮后通道/模型进入劣化段，阶段收官待续。"
+}

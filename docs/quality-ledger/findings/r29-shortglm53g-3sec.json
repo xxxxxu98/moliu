@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r29",
+  "book": "耳后那颗痣：我家孙子在雇主家满月了（短故事口径：3 节完结，GLM-5.3，判官闭环接线轮）",
+  "reviewedAt": "2026-10-18T21:40:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53g",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 89.4,
+      "mean": 85.3,
+      "median": 85.0,
+      "min": 84.1,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 2
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r29-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "末节收束压缩三连",
+      "summary": "末节把报案-调档-脚印比对-采血-DNA加急-对峙认罪-抓捕-满月酒全压在 48 小时内（正文自陈『前后不到两天』）：程序理想化、失忆靠艾草+晚晚当场决堤（部分碎片式恢复有所缓解）、反派一句『我是为你好』后全盘倒供——读者裁判 pacing 65/endingPull 62 是全书最低维。与 r28-S3-01 同型（短篇三节体把全部回收压末节的结构性挤压），连续两轮以不同剧本复发",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "话音未落，老民警的电话响了，加急比对出了初步结论：周桂香与陆一鸣符合祖孙血缘关系，与新生儿同样符合。"
+        },
+        {
+          "chapter": 3,
+          "quote": "从她把铁盒拍在受理窗口上，到这一刻，前后不到两天。"
+        }
+      ]
+    },
+    {
+      "id": "r29-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1],
+      "entity": "周桂香受雇于陆家的巧合",
+      "summary": "与 r28-S3-02 同型复发（大纲自洽 knowledge-chain 提醒两轮同源）：老夫人并不认识周桂香（第2节才起疑试探），普通月嫂『第一天上户』恰好进夺走自己孙子的人家纯靠巧合，全文未交代来源（家政公司背景/线索指引）。题材容忍度内但连续两轮出现，指向短篇开题 prompt 的前提模板缺口",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "她一个签了三条约的月嫂，第一天上户就说雇主家孩子是自己死去的孙子，说出去，人家一个电话她就得进派出所"
+        }
+      ]
+    },
+    {
+      "id": "r29-S3-03",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2, 3],
+      "entity": "塞玉佩直觉与书房偷听指向",
+      "summary": "两处小线索回收半显：①第2节尾钩『苏晚没见过铁盒怎么知道该塞什么』——第3节以身体记忆碎片+听闻立誓间接回应（第2节艾草/『家里的味儿』有铺垫），缺一句显式交代；②第1节书房偷听的低语者身份至终局未明接（推断为老夫人但正文未落点）。读者窗口 medium/low 各一处点名，均不伤主线",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "可她此刻想的却是另一件事：贴身放了三天的铁盒，苏晚从来没见过，她怎么知道，该把什么塞给她？"
+        }
+      ]
+    },
+    {
+      "id": "r29-S4-01",
+      "severity": "S4",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [2],
+      "entity": "中节微爽点缺位",
+      "summary": "第2节全章憋屈+被驱逐低谷、coolPoints 空（读者 other-4 点名）：短篇三节体的中段情绪回报偏薄，目标读者习惯中段至少一个抵抗快感拍（采证得手已具备场面，缺『赢了一回合』式点笔）——开题 prompt 的中节爽点分布要求缺口",
+      "evidence": [
+        {
+          "chapter": 2,
+          "quote": "照片里连发际线和皮肤纹理都清清楚楚。她核对了一遍，删了拍摄记录，把手机塞回围裙口袋"
+        }
+      ]
+    }
+  ],
+  "notes": "r28 阻断项（大纲分）解除：89.4≥85（判官闭环接线后生成轮评委本体恢复出分；生成期判官闭环因评委适配层两次 schema 拒绝降级未实战——best-effort 设计生效未阻断生成）。r27 三条 S2 修复连续二轮零复发。本轮唯一数据阻断=章节中位 85.0<86（ch3 84.1 pacing 65 拖累）+盲测。伏笔 5/5 全回收率 100%（含 r25 伏笔状态机双写闭环持续生效）、收束信号 2、fate 0 真复活 0 候选。首过率 67%（较 r28 0% 提升）。S3 两项与 r28 同型复发（末节压缩/受雇巧合）但 S3 不阻断：按第 5.5 步无升级信号（非 S1 连续），记入日常迭代——末节节奏与中节爽点的开题 prompt 分布要求是下轮修复方向。"
+}

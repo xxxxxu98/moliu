@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r36",
+  "book": "耳后的月牙（短故事口径：3 节完结，GLM-5.3，回收分布铁律轮）",
+  "reviewedAt": "2026-10-19T07:40:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53w",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 88.3,
+      "mean": 85.3,
+      "median": 85.7,
+      "min": 83.6,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r36-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "收束段五拍连排",
+      "summary": "读者 medium：主对峙全为当场场面（摊牌→报警→林婉倒戈→调档→供认，两回合结构完整），但高潮后「移送/告知孩子/迁坟立碑/陵园祭奠/放下自我」五拍连排、时间跨度大，情绪停留不足——程度显著轻于 r32/r35（概叙仅限尾声，主战场无蒙太奇）。另十年前改制医院的产房监控存档完整可调的交代略简",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "案件移送那天起了风。陈桂香是被人叫去签的字……头七过了以后，陈桂香去了陵园。"
+        }
+      ]
+    },
+    {
+      "id": "r36-S3-02",
+      "severity": "S3",
+      "class": "outline.contract",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [2, 3],
+      "entity": "三证获取路径跨度",
+      "summary": "读者大纲 medium：儿媳旧病历（托三层关系复印盖章）、工作室冻精调档、助产士供词三证在摊牌当场或短时间内取得——月嫂身份到调取医疗档案的跨度偏大；终稿以「半个月后」时间垫与表侄代收报告等细节部分缓解，仍属细读可察觉的便利",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "这是她这半个月托了三层关系，从市医院病案室复印件盖来的。"
+        }
+      ]
+    },
+    {
+      "id": "r36-S4-01",
+      "severity": "S4",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "采样质疑未正面回应与关系弧线空",
+      "summary": "读者 low×2：林婉的关键质疑（月嫂凭什么敢一进门就偷采发样送检）被后续真相冲击淹没未获正面回应；relationshipShifts 空族连续第四轮出现（大纲字段层）",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "陈阿姨一个乡下月嫂，凭什么、又怎么敢，一进我们家就偷采两个孩子的头发去验血？"
+        }
+      ]
+    }
+  ],
+  "notes": "6c 回收分布规则后首跑：沈念胎记在第1节中段提前确认（部分生效）。S1/S2=0（连续 8 轮 S1=0、连续 3 轮 S1/S2 双零）。首述一致持续生效：七根胎发+分所送检设定 ch2/ch3 逐字吻合。唯一阻断=中位 85.7<86（0.3 分，史上最小差距；ch3=83.6 自评拖累——通读实评该章两回合结构完整、仅尾声五拍连排，自评口径偏苛）。伏笔 5/5 全回收、收束信号 1、预检 0 红、fate 0。组装踩坑记录：同名书目录复用导致一次旧书误审，已清目录重组修正（1019 目录为准）。"
+}

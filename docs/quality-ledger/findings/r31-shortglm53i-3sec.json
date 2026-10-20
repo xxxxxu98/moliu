@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r31",
+  "book": "耳后的月牙（短故事口径：3 节完结，GLM-5.3，bp-regen 合同保真轮）",
+  "reviewedAt": "2026-10-18T21:10:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53i",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 84.4,
+      "mean": 87.6,
+      "median": 87.6,
+      "min": 86.7,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r31-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [1],
+      "entity": "三重巧合密度（受雇巧合第四轮同型）",
+      "summary": "读者大纲评审 medium：派单恰好进仇家+男主人恰是失联儿子+当年偷婴护士恰在同府任职，三重巧合叠加无因果解释。受雇巧合连续第四轮（r28-r31 同型）——开题 premise 模板（月嫂+胎记+豪门种子）的结构性产物，规则8措辞要求两轮未根治，需题材侧（种子 prompt）层面处理",
+      "evidence": [
+        {
+          "chapter": 1,
+          "quote": "普通派单恰好进入仇家、且男主人恰是失联儿子、且当年偷婴护士恰在同一府中任职，三重巧合叠加"
+        }
+      ]
+    },
+    {
+      "id": "r31-S3-02",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "真孙子情感回报外包尾声",
+      "summary": "读者 payoff low：核心钩子『月牙胎记』被鉴定否定血缘属有意反转（本章最大胆的设计，逻辑自洽），但真孙子只在结尾以福利机构档案+认领场面出现，最重的认亲情感结算压缩在末段两屏——情感回报与反转风险不成比例",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "男孩看画册看得入神，一只脚翘在半空晃，鞋带松了也不知道。"
+        }
+      ]
+    },
+    {
+      "id": "r31-S3-03",
+      "severity": "S3",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "周明轩视角切换突兀",
+      "summary": "读者 medium：全篇贴陈桂芝有限视角，第3章中段突然切入周明轩内心（『他描了半宿才发现……他全明白了』），虽有『是的，母亲』转场提示仍显生硬；另出生日期逻辑（领养登记晚六天/生日大十个月）需读者自行倒推，中老年读者会停顿",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "是的，母亲。前天夜里协议上那个回锋带钩的签名，他写的时候手就抖。"
+        }
+      ]
+    }
+  ],
+  "notes": "r30 修复实证：bp-regen 本轮未触发（CBN 残句 0），收束定格句在位（『这件事，到这里，终于落了地』，signals=1）——r30 阻断解除。S1/S2 连续三轮双零。过程已兜住（不计数）：ch3 曾出现鉴定回执双版本互斥结论的草稿残留，重写轮删净，终稿单一结论（全文检索核实）。唯一数据阻断=大纲自评 84.4<85（四轮分布 81.3/89.4/86.6/84.4，门禁在自评噪声带）。根因确诊并已修：createReaderOutlineJudge 把 robustJsonParse 的 ParseResult 包装器当评审值返回（生成期判官闭环自诞生起每次实战必死于 dimensions invalid_type——r29/r30 两轮降级实证），已改拆包返回 data；生成期修复闭环下轮起首次具备实战能力。首轮撞 GLM-5.3 通道 5 小时限额退出，限额重置后 MOLIU_RESUME_STORYFLOW=1 同后缀续跑完成（运行器接上语义，不算补写不记干预）。"
+}

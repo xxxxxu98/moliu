@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "findings/v1",
+  "round": "r38",
+  "book": "耳后那颗痣（短故事口径：3 节完结，GLM-5.3，规则10禁心理注脚轮）",
+  "reviewedAt": "2026-10-19T14:50:00+08:00",
+  "matrixDir": "temp/storyflow-matrix-shortglm53z",
+  "chapters": 3,
+  "review": {
+    "method": "full-read",
+    "chaptersRead": 3,
+    "caliber": "reader-eval-v1:glm-5.3",
+    "writerModel": "glm-5.3",
+    "reviewerModel": "glm-5.3",
+    "independentReviewer": false
+  },
+  "gates": {
+    "precheckRedlines": 0,
+    "fateRealResurrection": 0,
+    "readerJudge": {
+      "outline": 90.9,
+      "mean": 87.2,
+      "median": 88.0,
+      "min": 84.4,
+      "independentFromWriter": false
+    },
+    "ending": {
+      "complete": true,
+      "mainUnresolved": 0,
+      "closureSignals": 1
+    },
+    "humanIntervention": [],
+    "blindTest": null
+  },
+  "findings": [
+    {
+      "id": "r38-S3-01",
+      "severity": "S3",
+      "class": "structure.arc",
+      "status": "final",
+      "rootLayer": "outline",
+      "chapters": [3],
+      "entity": "贺梅动机单薄与自留罪证",
+      "summary": "读者 medium×2：反派底层逻辑只落一句『我进了周家门，才有家』；谨慎到钥匙贴身戴的人把刻着前儿媳名字的出生手环留在铁盒十年——自留罪证动机不足（把柄/执念均未落笔）。双重巧合（买通前儿媳代孕）已由正文隔离机制交代（『雇主不露面，我一直不知道是你们家』）——受雇巧合族在本轮以巧合自认+隔离交代的形式软着陆",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“我进了周家门，才有家。你们懂什么。”然后她把十年前的事，从头到尾说了。"
+        }
+      ]
+    },
+    {
+      "id": "r38-S3-02",
+      "severity": "S3",
+      "class": "prose.slop",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [1, 2, 3],
+      "entity": "节奏软点三处",
+      "summary": "读者 medium×3（均为 pacing 级）：ch1 第三至六天的试探三连概要快进；ch2 章首『窗帘缝半句话』与正文重复交代；ch3 鉴定五天等待一段带过——全部为收束/过渡段压缩，主战场（视频认亲/摊牌/对峙/宣判）均为当场场面，末节过载族连续三轮未复发",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "结果等了五天。这五天，周家安静得反常。"
+        }
+      ]
+    },
+    {
+      "id": "r38-S4-01",
+      "severity": "S4",
+      "class": "continuity.boundary",
+      "status": "final",
+      "rootLayer": "writer",
+      "chapters": [3],
+      "entity": "视频拨号来源含糊",
+      "summary": "读者 low：陈秀兰直接视频拨通寄宿的大宝，孩子问『你怎么有我妈妈的号』——号码来源未落笔（推断为林小满提供），细读有一瞬困惑；AI 词频 轻轻x7 偏高（词频表内，非红线）",
+      "evidence": [
+        {
+          "chapter": 3,
+          "quote": "“奶奶？”孩子有点懵，“你怎么有我妈妈的号，哦不对，阿姨，你是谁呀？”"
+        }
+      ]
+    }
+  ],
+  "notes": "终局轮：全部数据门禁首次同时绿灯——读者四门禁（90.9/87.2/88.0/84.4，弃读 0，大纲分历史新高）、预检全 0、伏笔 5/5（规则10禁心理注脚当轮生效）、收束信号 1（合页式收尾词表当轮补）、完整无洞、fate 0、S1/S2 双零（S1 连续 10 轮、S2 连续 5 轮）、triage=clean-with-noise（历史最佳级别）。剩余唯一阻断=人工盲测未执行（north-star 验收门第 5 项，需人工执行 blindtest/ 协议）。r27 以来的机制修复链条（12 项）在本轮全部同时兑现：首述一致（手环/照片/证明跨章逐字吻合）、6c 回收分布（视频认亲+协议流水中段兑现）、两回合翻案（贺梅两度反扑后崩塌）、进场渠道（陈秀兰循十年寻孙线上户，非纯巧合）。盲测材料已就位于 temp/book-review/耳后那颗痣-1019/blindtest/。"
+}
